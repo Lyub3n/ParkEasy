@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using ParkEasy.Api.Data;
 using ParkEasy.Api.Features.Auth;
@@ -137,5 +138,116 @@ public class AuthSessionTests(ApiFactory factory)
         var winnerCookie = CookieValue(FindRefreshSetCookie(winner)!);
         var next = await client.SendAsync(Post("/api/auth/refresh", winnerCookie));
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reuse_AfterConflictWindow_RevokesChainAndClearsCookie()
+    {
+        using var client = factory.CreateClient();
+        var (_, cookie, _) = await RegisterAsync(client);
+        var first = await client.SendAsync(Post("/api/auth/refresh", cookie));
+        var successor = CookieValue(FindRefreshSetCookie(first)!);
+
+        factory.Time.Advance(TimeSpan.FromSeconds(11));
+        var reuse = await client.SendAsync(Post("/api/auth/refresh", cookie));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
+        Assert.Equal("invalid_refresh_token", await CodeAsync(reuse));
+        var deleting = FindRefreshSetCookie(reuse);
+        Assert.NotNull(deleting);
+        Assert.Contains("path=/api/auth", deleting!.ToLowerInvariant());
+
+        var again = await client.SendAsync(Post("/api/auth/refresh", successor));
+        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Refresh_ExpiredToken_Returns401()
+    {
+        using var client = factory.CreateClient();
+        var (_, cookie, _) = await RegisterAsync(client);
+        var hash = TokenService.Hash(cookie);
+        await WithDbAsync(async db =>
+        {
+            await db.RefreshTokens.Where(t => t.TokenHash == hash)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.ExpiresAt, DateTime.UtcNow.AddDays(-30)));
+            return 0;
+        });
+
+        var response = await client.SendAsync(Post("/api/auth/refresh", cookie));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("invalid_refresh_token", await CodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Logout_WithOnlyCookie_Returns204_ClearsCookieAndRevokes()
+    {
+        using var client = factory.CreateClient();
+        var (_, cookie, _) = await RegisterAsync(client);
+
+        var response = await client.SendAsync(Post("/api/auth/logout", cookie));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var deleting = FindRefreshSetCookie(response);
+        Assert.NotNull(deleting);
+        Assert.Contains("path=/api/auth", deleting!.ToLowerInvariant());
+        var refresh = await client.SendAsync(Post("/api/auth/refresh", cookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_WithoutOrUnknownCookie_Returns204()
+    {
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(Post("/api/auth/logout", null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(Post("/api/auth/logout", "unknown-token"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_AccessTokenStillValidButRefreshFails()
+    {
+        using var client = factory.CreateClient();
+        var (_, cookie, access) = await RegisterAsync(client);
+        await client.SendAsync(Post("/api/auth/logout", cookie));
+
+        var me = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        me.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(me)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Post("/api/auth/refresh", cookie))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Conflict_WithinWindow_RevokesNothingAndKeepsCookie()
+    {
+        using var client = factory.CreateClient();
+        var (_, cookie, _) = await RegisterAsync(client);
+        var first = await client.SendAsync(Post("/api/auth/refresh", cookie));
+        var successor = CookieValue(FindRefreshSetCookie(first)!);
+
+        factory.Time.Advance(TimeSpan.FromSeconds(5));
+        var conflict = await client.SendAsync(Post("/api/auth/refresh", cookie));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, conflict.StatusCode);
+        Assert.Equal("refresh_conflict", await CodeAsync(conflict));
+        Assert.False(conflict.Headers.Contains("Set-Cookie"));
+        var next = await client.SendAsync(Post("/api/auth/refresh", successor));
+        Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+    }
+
+    [Fact]
+    public async Task Conflict_WindowIsConfigurable()
+    {
+        await using var custom = factory.WithWebHostBuilder(b => b.UseSetting("Jwt:Refresh:ConflictWindowSeconds", "2"));
+        using var client = custom.CreateClient();
+        var (_, cookie, _) = await RegisterAsync(client);
+        await client.SendAsync(Post("/api/auth/refresh", cookie));
+
+        factory.Time.Advance(TimeSpan.FromSeconds(5));
+        var response = await client.SendAsync(Post("/api/auth/refresh", cookie));
+
+        Assert.Equal("invalid_refresh_token", await CodeAsync(response));
     }
 }

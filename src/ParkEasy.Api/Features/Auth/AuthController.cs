@@ -66,6 +66,16 @@ public class AuthController(AuthService auth) : ControllerBase
         return Common.ApiErrors.InvalidRefreshToken();
     }
 
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(CancellationToken ct)
+    {
+        await auth.LogoutAsync(Request.Cookies[RefreshCookie.Name], ct);
+        RefreshCookie.Delete(Response);
+        return NoContent();
+    }
+
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
