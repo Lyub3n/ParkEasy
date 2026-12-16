@@ -22,6 +22,27 @@ public static class ApiErrors
     public static ObjectResult NotFound(string detail = "Resource not found.") =>
         Result(StatusCodes.Status404NotFound, "Not found", "not_found", detail);
 
+    public static ObjectResult SpotTaken() =>
+        Result(StatusCodes.Status409Conflict, "Spot already reserved", "spot_taken");
+
+    public static ObjectResult UserAlreadyReserved() =>
+        Result(StatusCodes.Status409Conflict, "User already has a reservation for this date", "user_already_reserved");
+
+    public static ObjectResult DateOutOfRange() =>
+        Result(StatusCodes.Status400BadRequest, "Date out of allowed range", "date_out_of_range");
+
+    public static ObjectResult SpotInactive() =>
+        Result(StatusCodes.Status400BadRequest, "Spot or zone is inactive", "spot_inactive");
+
+    public static ObjectResult OfferNotPending() =>
+        Result(StatusCodes.Status409Conflict, "Reservation is not active", "offer_not_pending");
+
+    public static ObjectResult OfferExpired() =>
+        Result(StatusCodes.Status410Gone, "Offer expired", "offer_expired");
+
+    public static ObjectResult ValidationError(string detail) =>
+        Result(StatusCodes.Status400BadRequest, "Validation failed", "validation_error", detail);
+
     public static ObjectResult DuplicateName() =>
         Result(StatusCodes.Status409Conflict, "Name already in use", "duplicate_name");
 
