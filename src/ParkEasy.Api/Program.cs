@@ -54,6 +54,10 @@ builder.Services.AddSingleton<OfficeClock>();
 builder.Services.AddScoped<ZoneService>();
 builder.Services.AddScoped<ParkEasy.Api.Features.Reservations.ReservationService>();
 builder.Services.AddScoped<ParkEasy.Api.Features.Availability.AvailabilityService>();
+builder.Services.Configure<ParkEasy.Api.Features.Waitlist.WaitlistOptions>(
+    builder.Configuration.GetSection(ParkEasy.Api.Features.Waitlist.WaitlistOptions.Section));
+builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistOfferService>();
+builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

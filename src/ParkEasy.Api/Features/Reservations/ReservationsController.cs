@@ -31,6 +31,14 @@ public class ReservationsController(ReservationService reservations) : Controlle
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) =>
         Map(await reservations.GetAsync(id, UserId, IsAdmin, ct), Ok);
 
+    [HttpPost("{id:guid}/accept")]
+    public async Task<IActionResult> Accept(Guid id, CancellationToken ct) =>
+        Map(await reservations.AcceptAsync(id, UserId, ct), Ok);
+
+    [HttpPost("{id:guid}/decline")]
+    public async Task<IActionResult> Decline(Guid id, CancellationToken ct) =>
+        Map(await reservations.DeclineAsync(id, UserId, ct), _ => NoContent());
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct) =>
         Map(await reservations.CancelAsync(id, UserId, IsAdmin, ct), _ => NoContent());

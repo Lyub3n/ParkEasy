@@ -28,6 +28,12 @@ public static class ApiErrors
     public static ObjectResult UserAlreadyReserved() =>
         Result(StatusCodes.Status409Conflict, "User already has a reservation for this date", "user_already_reserved");
 
+    public static ObjectResult SpotsAvailable() =>
+        Result(StatusCodes.Status409Conflict, "Matching spots are available", "spots_available");
+
+    public static ObjectResult AlreadyWaiting() =>
+        Result(StatusCodes.Status409Conflict, "Already on the waitlist", "already_waiting");
+
     public static ObjectResult DateOutOfRange() =>
         Result(StatusCodes.Status400BadRequest, "Date out of allowed range", "date_out_of_range");
 

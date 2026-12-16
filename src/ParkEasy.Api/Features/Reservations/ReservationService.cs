@@ -4,10 +4,11 @@ using Npgsql;
 using ParkEasy.Api.Common;
 using ParkEasy.Api.Data;
 using ParkEasy.Api.Domain;
+using ParkEasy.Api.Features.Waitlist;
 
 namespace ParkEasy.Api.Features.Reservations;
 
-public class ReservationService(AppDbContext db, OfficeClock clock)
+public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOfferService offers)
 {
     public const string SpotDateIndex = "UX_Reservation_Spot_Date_Active";
     public const string UserDateIndex = "UX_Reservation_User_Date_Active";
@@ -136,22 +137,55 @@ public class ReservationService(AppDbContext db, OfficeClock clock)
 
     // ---- Cancel (RES-05, D-12, D-19) ----
 
-    public async Task<ResResult<bool>> CancelAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct)
+    /// <summary>Cancel a Confirmed reservation; cancelling a Pending offer is a decline (D-05).</summary>
+    public Task<ResResult<bool>> CancelAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct) =>
+        DeadlockRetry.RunAsync(() => ReleaseOnceAsync(id, userId, isAdmin, declineOnly: false, ct), db.ChangeTracker.Clear);
+
+    public Task<ResResult<bool>> DeclineAsync(Guid id, Guid userId, CancellationToken ct) =>
+        DeadlockRetry.RunAsync(() => ReleaseOnceAsync(id, userId, false, declineOnly: true, ct), db.ChangeTracker.Clear);
+
+    private async Task<ResResult<bool>> ReleaseOnceAsync(Guid id, Guid userId, bool isAdmin, bool declineOnly, CancellationToken ct)
     {
-        var r = await db.Reservations.FirstOrDefaultAsync(x => x.Id == id, ct);
-        if (r is null || (!isAdmin && r.UserId != userId))
+        var info = await db.Reservations.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.UserId, x.SpotId, x.Spot!.ZoneId }).FirstOrDefaultAsync(ct);
+        if (info is null || (!isAdmin && info.UserId != userId))
         {
             return new(ApiErrors.NotFound());
         }
-        if (r.Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Lock order: zone, then spot.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM \"Zones\" WHERE \"Id\" = {info.ZoneId} FOR SHARE", ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM \"Spots\" WHERE \"Id\" = {info.SpotId} FOR SHARE", ct);
+
+        var r = await db.Reservations.FirstAsync(x => x.Id == id, ct);
+        var allowed = declineOnly
+            ? r.Status == ReservationStatus.Pending
+            : r.Status is ReservationStatus.Pending or ReservationStatus.Confirmed;
+        if (!allowed)
         {
             return new(ApiErrors.OfferNotPending());
         }
-        if (r.Date < clock.Today)
+        if (!declineOnly && r.Date < clock.Today)
         {
             return new(ApiErrors.DateOutOfRange());
         }
-        r.Status = ReservationStatus.Cancelled;
+
+        if (r.Status == ReservationStatus.Pending)
+        {
+            r.Status = ReservationStatus.Declined;
+            var entry = await db.WaitlistEntries.FirstOrDefaultAsync(w => w.OfferedReservationId == id, ct);
+            if (entry is not null)
+            {
+                entry.Status = WaitlistStatus.Cancelled;
+            }
+        }
+        else
+        {
+            r.Status = ReservationStatus.Cancelled;
+        }
         r.UpdatedAt = clock.NowUtc;
         try
         {
@@ -161,9 +195,58 @@ public class ReservationService(AppDbContext db, OfficeClock clock)
         {
             // Someone else changed it concurrently; it is no longer active in the state we expected.
             db.ChangeTracker.Clear();
-            var current = await db.Reservations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
-            return current is null ? new(ApiErrors.NotFound()) : new(ApiErrors.OfferNotPending());
+            return new(ApiErrors.OfferNotPending());
         }
+
+        // The first SaveChanges is committed work within tx; the offer step has its own savepoint.
+        await offers.OfferFreedSpotAsync(info.SpotId, r.Date, ct);
+        await tx.CommitAsync(ct);
         return new(null, true);
+    }
+
+    // ---- Accept an offer (WAIT-04) ----
+
+    public async Task<ResResult<ReservationDto>> AcceptAsync(Guid id, Guid userId, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            db.ChangeTracker.Clear();
+            var r = await db.Reservations.Include(x => x.Spot).ThenInclude(s => s!.Zone)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (r is null || r.UserId != userId)
+            {
+                return new(ApiErrors.NotFound());
+            }
+            if (r.Status == ReservationStatus.Expired)
+            {
+                return new(ApiErrors.OfferExpired());
+            }
+            if (r.Status != ReservationStatus.Pending)
+            {
+                return new(ApiErrors.OfferNotPending());
+            }
+            var now = clock.NowUtc;
+            if (r.OfferExpiresAt is { } expires && expires <= now)
+            {
+                return new(ApiErrors.OfferExpired());
+            }
+            r.Status = ReservationStatus.Confirmed;
+            r.UpdatedAt = now;
+            var entry = await db.WaitlistEntries.FirstOrDefaultAsync(w => w.OfferedReservationId == id, ct);
+            if (entry is not null)
+            {
+                entry.Status = WaitlistStatus.Fulfilled;
+            }
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return new(null, ToDto(r, r.Spot!, r.Spot!.Zone!));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Reload and respond from the current state on the next iteration.
+            }
+        }
+        return new(ApiErrors.OfferNotPending());
     }
 }
