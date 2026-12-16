@@ -6,7 +6,7 @@ using ParkEasy.Api.Domain;
 
 namespace ParkEasy.Api.Features.Zones;
 
-public class ZoneService(AppDbContext db, OfficeClock clock)
+public class ZoneService(AppDbContext db, OfficeClock clock, ParkEasy.Api.Features.Waitlist.WaitlistOfferService offers)
 {
     internal static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
@@ -104,7 +104,12 @@ public class ZoneService(AppDbContext db, OfficeClock clock)
         zone.IsActive = active;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return new(ZoneOutcome.Ok, ToDto(zone));
+        var zoneDto = ToDto(zone);
+        if (active)
+        {
+            await offers.ProcessWaitingForZoneAsync(id, ct);
+        }
+        return new(ZoneOutcome.Ok, zoneDto);
     }
 
     // ---- Spots ----
@@ -160,7 +165,9 @@ public class ZoneService(AppDbContext db, OfficeClock clock)
         {
             return new(ZoneOutcome.Duplicate);
         }
-        return new(ZoneOutcome.Ok, ToDto(spot));
+        var createdDto = ToDto(spot);
+        await offers.ProcessWaitingForZoneAsync(zoneId, ct);
+        return new(ZoneOutcome.Ok, createdDto);
     }
 
     public async Task<ServiceResult<SpotDto>> UpdateSpotAsync(Guid id, SpotRequest request, CancellationToken ct)
@@ -186,7 +193,9 @@ public class ZoneService(AppDbContext db, OfficeClock clock)
         {
             return new(ZoneOutcome.Duplicate);
         }
-        return new(ZoneOutcome.Ok, ToDto(spot));
+        var updatedDto = ToDto(spot);
+        await offers.ProcessWaitingForZoneAsync(spot.ZoneId, ct);
+        return new(ZoneOutcome.Ok, updatedDto);
     }
 
     public async Task<ServiceResult<SpotDto>> SetSpotActiveAsync(Guid id, bool active, CancellationToken ct)
@@ -213,6 +222,11 @@ public class ZoneService(AppDbContext db, OfficeClock clock)
         spot.IsActive = active;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return new(ZoneOutcome.Ok, ToDto(spot));
+        var spotDto = ToDto(spot);
+        if (active)
+        {
+            await offers.ProcessWaitingForZoneAsync(spot.ZoneId, ct);
+        }
+        return new(ZoneOutcome.Ok, spotDto);
     }
 }
