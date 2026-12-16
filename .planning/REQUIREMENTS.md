@@ -82,12 +82,43 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by roadmap) | | Pending |
+| DES-01 | Phase 1 | Pending |
+| DES-02 | Phase 1 | Pending |
+| AUTH-01 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| AUTH-05 | Phase 2 | Pending |
+| QA-03 | Phase 2 | Pending |
+| ZONE-01 | Phase 3 | Pending |
+| ZONE-02 | Phase 3 | Pending |
+| ZONE-03 | Phase 3 | Pending |
+| RES-03 | Phase 3 | Pending |
+| RES-04 | Phase 3 | Pending |
+| RES-05 | Phase 3 | Pending |
+| WAIT-01 | Phase 3 | Pending |
+| WAIT-02 | Phase 3 | Pending |
+| WAIT-03 | Phase 3 | Pending |
+| WAIT-04 | Phase 3 | Pending |
+| WAIT-05 | Phase 3 | Pending |
+| WAIT-06 | Phase 3 | Pending |
+| WAIT-07 | Phase 3 | Pending |
+| QA-01 | Phase 3 | Pending |
+| RES-01 | Phase 4 | Pending |
+| RES-02 | Phase 4 | Pending |
+| RES-06 | Phase 5 | Pending |
+| WAIT-08 | Phase 5 | Pending |
+| DASH-01 | Phase 5 | Pending |
+| DASH-02 | Phase 5 | Pending |
+| DASH-03 | Phase 5 | Pending |
+| QA-05 | Phase 5 | Pending |
+| QA-02 | Phase 6 | Pending |
+| QA-04 | Phase 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 32 total
-- Mapped to phases: 0
-- Unmapped: 32 ⚠️
+- Mapped to phases: 32 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-16*
