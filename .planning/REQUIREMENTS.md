@@ -12,11 +12,11 @@
 
 ### Authentication
 
-- [ ] **AUTH-01**: Служителят може да се регистрира с email и парола (получава роля Employee)
-- [ ] **AUTH-02**: Потребителят може да влезе; access токенът се държи само в паметта, refresh токенът е в httpOnly cookie
-- [ ] **AUTH-03**: Сесията се възстановява след презареждане на страницата чрез refresh cookie (с ротация на токена)
-- [ ] **AUTH-04**: Потребителят може да излезе (refresh токенът се отменя)
-- [ ] **AUTH-05**: Endpoint-ите за администратор са достъпни само за роля Admin; първият Admin се засява от конфигурация
+- [x] **AUTH-01**: Служителят може да се регистрира с email и парола (получава роля Employee)
+- [x] **AUTH-02**: Потребителят може да влезе; access токенът се държи само в паметта, refresh токенът е в httpOnly cookie
+- [x] **AUTH-03**: Сесията се възстановява след презареждане на страницата чрез refresh cookie (с ротация на токена)
+- [x] **AUTH-04**: Потребителят може да излезе (refresh токенът се отменя)
+- [x] **AUTH-05**: Endpoint-ите за администратор са достъпни само за роля Admin; първият Admin се засява от конфигурация
 
 ### Zones & Spots
 
@@ -54,7 +54,7 @@
 
 - [ ] **QA-01**: Тестове за резервация, конфликт и опашка (unit + интеграционни с Testcontainers PostgreSQL), включително потребител в две зони с едновременен отказ и в двете
 - [ ] **QA-02**: Тестове за изтичане на оферти, auth/refresh ротация и дашборд
-- [ ] **QA-03**: Swagger/OpenAPI документация на API-то и миграции, създаващи базата от нулата
+- [x] **QA-03**: Swagger/OpenAPI документация на API-то и миграции, създаващи базата от нулата
 - [ ] **QA-04**: README с инструкции за стартиране, бележка за Copilot и демо сценарий
 - [ ] **QA-05**: Frontend unit тестове за auth interceptor, guards и екрана за резервация
 
@@ -84,12 +84,12 @@
 |-------------|-------|--------|
 | DES-01 | Phase 1 | Pending |
 | DES-02 | Phase 1 | Pending |
-| AUTH-01 | Phase 2 | Pending |
-| AUTH-02 | Phase 2 | Pending |
-| AUTH-03 | Phase 2 | Pending |
-| AUTH-04 | Phase 2 | Pending |
-| AUTH-05 | Phase 2 | Pending |
-| QA-03 | Phase 2 | Pending |
+| AUTH-01 | Phase 2 | Complete |
+| AUTH-02 | Phase 2 | Complete |
+| AUTH-03 | Phase 2 | Complete |
+| AUTH-04 | Phase 2 | Complete |
+| AUTH-05 | Phase 2 | Complete |
+| QA-03 | Phase 2 | Complete |
 | ZONE-01 | Phase 3 | Pending |
 | ZONE-02 | Phase 3 | Pending |
 | ZONE-03 | Phase 3 | Pending |

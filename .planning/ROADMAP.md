@@ -7,7 +7,7 @@ ParkEasy се изгражда за 5 дни от един разработчи�
 ## Phases
 
 - [x] **Phase 1: Дизайн** - ER диаграма, endpoint-и, скици, скелет на двата проекта и PostgreSQL (docker-compose)
-- [ ] **Phase 2: Backend — данни и аутентикация** - EF Core модели, миграции, DbContext, JWT с refresh cookie, роли
+- [x] **Phase 2: Backend — данни и аутентикация** - EF Core модели, миграции, DbContext, JWT с refresh cookie, роли
 - [ ] **Phase 3: Backend — бизнес логика и тестове** - Зони/места, резервации, чакащ списък, валидации, всички API endpoint-и, unit/интеграционни тестове (вкл. изтичане/auth/дашборд)
 - [ ] **Phase 4: Frontend — скелет и основни екрани** - Angular, routing, auth interceptor, логин/регистрация, зони/места
 - [ ] **Phase 5: Frontend — резервации и админ част** - Резервации, оферти/чакащ списък, история, админ дашборд, админ UI за зони/места (само frontend)
@@ -46,16 +46,16 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 02-01-PLAN.md — Entities, DbContext, InitialCreate миграция, Testcontainers инфраструктура
+- [x] 02-01-PLAN.md — Entities, DbContext, InitialCreate миграция, Testcontainers инфраструктура
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-02-PLAN.md — Register/login, JWT, refresh cookie, ProblemDetails, rate limiting
+- [x] 02-02-PLAN.md — Register/login, JWT, refresh cookie, ProblemDetails, rate limiting
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-03-PLAN.md — Refresh с ротация, logout, /me, обновяване на spec/api-endpoints
+- [x] 02-03-PLAN.md — Refresh с ротация, logout, /me, обновяване на spec/api-endpoints
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02-04-PLAN.md — Роли, Admin seed, admin ping, Swagger Bearer, тестова матрица, ръчна проверка на cookie
+- [x] 02-04-PLAN.md — Роли, Admin seed, admin ping, Swagger Bearer, тестова матрица, ръчна проверка на cookie
 
 ### Phase 3: Backend — бизнес логика и тестове
 **Goal**: Зоните, резервациите и чакащият списък работят коректно и конкурентно-безопасно, доказано с тестове
@@ -112,7 +112,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Дизайн | 5/5 | Complete | 2026-12-16 |
-| 2. Backend — данни и аутентикация | 0/0 | Not started | - |
+| 2. Backend — данни и аутентикация | 4/4 | Complete | 2026-12-17 |
 | 3. Backend — бизнес логика и тестове | 0/0 | Not started | - |
 | 4. Frontend — скелет и основни екрани | 0/0 | Not started | - |
 | 5. Frontend — резервации и админ част | 0/0 | Not started | - |
