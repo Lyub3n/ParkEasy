@@ -114,6 +114,39 @@ public class WaitlistTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Join_NoMatchingSpots_Returns409()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var plain = await api.CreateSpotAsync(admin, zone, label: "P1");
+        var (a, _) = await api.EmployeeAsync();
+        var (b, _) = await api.EmployeeAsync();
+        var date = TestDate();
+        Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(a, plain, date)).StatusCode);
+
+        var ev = await JoinAsync(b, zone, date, ev: true);
+        Assert.Equal(HttpStatusCode.Conflict, ev.StatusCode);
+        Assert.Equal("no_matching_spots", await TestApiClient.CodeAsync(ev));
+        var acc = await JoinAsync(b, zone, date, acc: true);
+        Assert.Equal(HttpStatusCode.Conflict, acc.StatusCode);
+        Assert.Equal("no_matching_spots", await TestApiClient.CodeAsync(acc));
+    }
+
+    [Fact]
+    public async Task Join_MatchingButBookedSpot_StillJoins()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var evSpot = await api.CreateSpotAsync(admin, zone, ev: true, label: "E1");
+        var (a, _) = await api.EmployeeAsync();
+        var (b, _) = await api.EmployeeAsync();
+        var date = TestDate();
+        Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(a, evSpot, date)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Created, (await JoinAsync(b, zone, date, ev: true)).StatusCode);
+    }
+
+    [Fact]
     public async Task PendingOffer_HoldsTheSpot()
     {
         var admin = await api.AdminAsync();

@@ -49,6 +49,13 @@ public class WaitlistService(AppDbContext db, OfficeClock clock, WaitlistOfferSe
         }
         var ev = request.RequireEvCharger;
         var acc = request.RequireAccessible;
+        // D-32: reject entries that can never be satisfied (no active spot matches the requirements).
+        var anyMatching = await db.Spots.AsNoTracking().AnyAsync(s => s.ZoneId == zoneId && s.IsActive
+            && (!ev || s.HasEvCharger) && (!acc || s.IsAccessible), ct);
+        if (!anyMatching)
+        {
+            return new(ApiErrors.NoMatchingSpots());
+        }
         var freeExists = await db.Spots.AsNoTracking().AnyAsync(s => s.ZoneId == zoneId && s.IsActive
             && (!ev || s.HasEvCharger) && (!acc || s.IsAccessible)
             && !db.Reservations.Any(r => r.SpotId == s.Id && r.Date == date

@@ -34,6 +34,9 @@ public static class ApiErrors
     public static ObjectResult AlreadyWaiting() =>
         Result(StatusCodes.Status409Conflict, "Already on the waitlist", "already_waiting");
 
+    public static ObjectResult NoMatchingSpots() =>
+        Result(StatusCodes.Status409Conflict, "No matching spots", "no_matching_spots");
+
     public static ObjectResult DateOutOfRange() =>
         Result(StatusCodes.Status400BadRequest, "Date out of allowed range", "date_out_of_range");
 
