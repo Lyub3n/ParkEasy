@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><title>Sketch 004: Admin zones & spots</title>
+<link rel="stylesheet" href="../themes/default.css"><link rel="stylesheet" href="../themes/shared.css">
+<style>
+.md{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.zl{padding:0;overflow:hidden}.zi{padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--color-border);display:flex;gap:8px;align-items:center;transition:background .15s}
+.zi:hover{background:#f4f6ff}.zi.on{background:var(--color-primary-soft);font-weight:500}.zi.inactive{opacity:.6}
+.panel{border:1px solid var(--color-border);border-radius:var(--radius-md);background:#fff;margin-bottom:8px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer}.pb{display:none;border-top:1px solid var(--color-border)}.panel.open .pb{display:block}
+tr.inactive td{opacity:.55}tr.inactive td:last-child{opacity:1}
+.show-off{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+@media(max-width:700px){.md{grid-template-columns:1fr}}
+</style></head><body>
+<div id="variant-nav">
+ <button class="variant-tab active" data-v="a" onclick="mode='a';showVariant('a',this);render()">A: Master-detail ★ Избран</button>
+ <button class="variant-tab" data-v="b" onclick="mode='b';showVariant('b',this);render()">B: Разгъващи панели</button>
+ <button class="variant-tab" data-v="c" onclick="mode='c';showVariant('c',this);render()">C: Таблица + диалог</button>
+</div>
+<div id="viewport">
+<div class="toolbar"><b>🅿 ParkEasy</b><a>Дашборд</a><a class="on">Зони и места</a><span class="sp"></span><span>Админ</span><a>Изход</a></div>
+<div class="page">
+ <div class="banner err" id="err" style="display:none;margin-bottom:12px"><span>⛔</span><div class="sp" id="errt"></div><button class="btn" onclick="err.style.display='none'">Затвори</button></div>
+ <div class="row"><h1 class="sp">Зони и места</h1><button class="btn raised" onclick="openZ()">+ Нова зона</button></div>
+ <div class="show-off"><span class="switch on" id="sw" onclick="this.classList.toggle('on');render()"></span> Показвай неактивни</div>
+ <div id="variant-a" class="variant"><div class="md"><div class="card zl" id="zl"></div><div class="card" id="det"></div></div></div>
+ <div id="variant-b" class="variant" style="display:none"><div id="pn"></div></div>
+ <div id="variant-c" class="variant" style="display:none"><div class="card" style="padding:0"><table><thead><tr><th>Място</th><th>Зона</th><th>Тип</th><th>Статус</th><th></th></tr></thead><tbody id="tc"></tbody></table></div></div>
+</div></div>
+
+<div class="scrim" id="dz"><div class="dialog"><h2 id="dzt">Нова зона</h2><div class="field"><label>Име</label><input id="zn" placeholder="напр. D — Паркинг север"></div><div class="actions"><button class="btn" onclick="closeDlg('dz')">Отказ</button><button class="btn raised" onclick="saveZ(this)">Запази</button></div></div></div>
+<div class="scrim" id="ds"><div class="dialog"><h2>Ново място</h2><div class="field"><label>Номер</label><input id="sn" placeholder="A-05"></div><div class="row"><span class="chip sel" id="sev" onclick="toggleChip(this)">⚡ EV зарядна</span><span class="chip sel" id="sac" onclick="toggleChip(this)">♿ Достъпно</span></div><div class="actions"><button class="btn" onclick="closeDlg('ds')">Отказ</button><button class="btn raised" onclick="saveS(this)">Запази</button></div></div></div>
+<script src="../themes/shared.js"></script>
+<script>
+let mode='a',sel=0,addZ=0;
+const Z=[{n:'A — Приземен',a:1,s:[{id:'A-01',ev:1,acc:0,a:1,fut:2},{id:'A-02',ev:0,acc:0,a:1,fut:0},{id:'A-03',ev:0,acc:1,a:0,fut:0}]},
+{n:'B — Подземен',a:1,s:[{id:'B-01',ev:1,acc:0,a:1,fut:1},{id:'B-02',ev:0,acc:0,a:1,fut:0}]},
+{n:'C — Двор (стара)',a:0,s:[{id:'C-01',ev:0,acc:0,a:0,fut:0}]}];
+const showOff=()=>sw.classList.contains('on');
+const tags=s=>(s.ev?'<span class="chip ev">⚡ EV</span> ':'')+(s.acc?'<span class="chip acc">♿</span>':'');
+function toggleZ(i){const z=Z[i];if(z.a){const f=z.s.reduce((a,s)=>a+s.fut,0);if(f){return fail(`Зона „${z.n}“ не може да бъде деактивирана: има ${f} бъдещи резервации. Отказани са 0 резервации (409).`)}}z.a=z.a?0:1;toast(z.a?'Зоната е активирана отново':'Зоната е деактивирана');render()}
+function toggleS(i,j){const s=Z[i].s[j];if(s.a&&s.fut)return fail(`Място ${s.id} не може да бъде деактивирано: има ${s.fut} бъдещи резервации. Първо ги отменете (409).`);s.a=s.a?0:1;toast(s.a?'Мястото е активирано отново':'Мястото е деактивирано');render()}
+function fail(m){errt.textContent=m;err.style.display='flex';scrollTo(0,0)}
+function zbtn(i){const z=Z[i];return `<button class="btn ${z.a?'warn':'raised'}" onclick="event.stopPropagation();toggleZ(${i})">${z.a?'Деактивирай':'Активирай'}</button>`}
+function sbtn(i,j){const s=Z[i].s[j];return `<button class="btn ${s.a?'warn':'raised'}" onclick="toggleS(${i},${j})">${s.a?'Деактивирай':'Активирай'}</button>`}
+function srows(i){return Z[i].s.map((s,j)=>({s,j})).filter(o=>showOff()||o.s.a).map(({s,j})=>`<tr class="${s.a?'':'inactive'}"><td><b>${s.id}</b></td><td>${tags(s)}</td><td>${s.a?'<span class="chip ok">Активно</span>':'<span class="chip off">Неактивно</span>'}</td><td style="text-align:right">${sbtn(i,j)}</td></tr>`).join('')}
+function render(){const vis=Z.map((z,i)=>i).filter(i=>showOff()||Z[i].a);if(!vis.includes(sel))sel=vis[0]??0;
+ zl.innerHTML=vis.map(i=>`<div class="zi ${i===sel?'on':''} ${Z[i].a?'':'inactive'}" onclick="sel=${i};render()"><span class="sp">${Z[i].n}</span>${Z[i].a?'':'<span class="chip off">неактивна</span>'}</div>`).join('');
+ const z=Z[sel];det.innerHTML=z?`<div class="row"><h2 class="sp" style="margin:0">${z.n}</h2>${zbtn(sel)}<button class="btn" onclick="openS(${sel})">+ Място</button></div><table><thead><tr><th>Място</th><th>Тип</th><th>Статус</th><th></th></tr></thead><tbody>${srows(sel)}</tbody></table>`:'';
+ pn.innerHTML=vis.map(i=>`<div class="panel ${i===sel?'open':''}"><div class="ph" onclick="sel=sel===${i}?-1:${i};render()"><b class="sp">${Z[i].n}</b>${Z[i].a?'<span class="chip ok">Активна</span>':'<span class="chip off">Неактивна</span>'}${zbtn(i)}<button class="btn" onclick="event.stopPropagation();openS(${i})">+ Място</button></div><div class="pb"><table><tbody>${srows(i)}</tbody></table></div></div>`).join('');
+ tc.innerHTML=Z.flatMap((z,i)=>z.s.map((s,j)=>({z,s,i,j}))).filter(o=>showOff()||(o.s.a&&o.z.a)).map(({z,s,i,j})=>`<tr class="${s.a&&z.a?'':'inactive'}"><td><b>${s.id}</b></td><td>${z.n}</td><td>${tags(s)}</td><td>${s.a?'<span class="chip ok">Активно</span>':'<span class="chip off">Неактивно</span>'}</td><td style="text-align:right">${sbtn(i,j)}</td></tr>`).join('')}
+function openZ(){zn.value='';openDlg('dz')}
+function saveZ(b){if(!zn.value.trim())return toast('Въведете име');fakeSave(b,()=>{Z.push({n:zn.value,a:1,s:[]});sel=Z.length-1;closeDlg('dz');toast('Зоната е създадена');render()})}
+function openS(i){addZ=i;sn.value='';sev.classList.remove('on');sac.classList.remove('on');openDlg('ds')}
+function saveS(b){if(!sn.value.trim())return toast('Въведете номер');fakeSave(b,()=>{Z[addZ].s.push({id:sn.value,ev:sev.classList.contains('on')?1:0,acc:sac.classList.contains('on')?1:0,a:1,fut:0});closeDlg('ds');toast('Мястото е добавено');render()})}
+render();
+</script></body></html>

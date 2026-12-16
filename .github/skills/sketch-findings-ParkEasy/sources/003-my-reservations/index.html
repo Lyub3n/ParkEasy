@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><title>Sketch 003: My reservations</title>
+<link rel="stylesheet" href="../themes/default.css"><link rel="stylesheet" href="../themes/shared.css">
+<style>
+.sec{margin:24px 0 8px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--color-border);flex-wrap:wrap}
+.item:last-child{border:0}.item .big{font-weight:500;font-size:var(--text-base)}
+.offer{border-left:4px solid var(--color-warn);background:#fffaf0}
+.cd{font-variant-numeric:tabular-nums;font-weight:500;color:#8a5a00}
+.empty{padding:24px;text-align:center}
+.tabsx{display:flex;gap:4px;border-bottom:1px solid var(--color-border);margin-bottom:12px}
+.tabsx div{padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--color-text-muted)}
+.tabsx div.on{color:var(--color-primary);border-color:var(--color-primary);font-weight:500}
+.past{opacity:.75}
+</style></head><body>
+<div id="variant-nav">
+ <button class="variant-tab active" data-v="a" onclick="showVariant('a',this)">A: Банер за оферта ★ Избран</button>
+ <button class="variant-tab" data-v="b" onclick="showVariant('b',this)">B: Оферта inline + табове</button>
+ <button class="variant-tab" data-v="c" onclick="showVariant('c',this)">C: Оферта в диалог</button>
+ <span class="sp"></span><span class="muted">Оферта:</span><button class="btn" onclick="toggleOffer()">показва/скрива</button>
+</div>
+<div id="viewport">
+<div class="toolbar"><b>🅿 ParkEasy</b><a>Свободни места</a><a class="on">Моите резервации</a><span class="sp"></span><span>Иван П.</span><a>Изход</a></div>
+<div class="page">
+
+<div id="variant-a" class="variant">
+ <div class="banner warn offerEl" style="margin-bottom:16px"><span style="font-size:24px">🎉</span><div class="sp"><b>Освободи се място A-02 за 18.12.</b><div class="muted">Оферта изтича след <span class="cd">01:59:42</span></div></div><button class="btn warn" onclick="offerAct('decline')">Откажи</button><button class="btn raised" onclick="offerAct('accept')">Приеми</button></div>
+ <h1>Моите резервации</h1>
+ <div class="sec"><h2>Предстоящи</h2></div><div class="card" style="padding:0" id="up-a"></div>
+ <div class="sec"><h2>Чакам за място</h2></div><div class="card" style="padding:0" id="w-a"></div>
+ <div class="sec"><h2>История</h2></div><div class="card past" style="padding:0" id="h-a"></div>
+</div>
+
+<div id="variant-b" class="variant" style="display:none">
+ <h1>Моите резервации</h1>
+ <div class="tabsx"><div class="on" onclick="tb(this,'up')">Предстоящи (<span class="cnt">3</span>)</div><div onclick="tb(this,'w')">Чакания (2)</div><div onclick="tb(this,'h')">История</div></div>
+ <div class="card" style="padding:0">
+  <div class="item offer offerEl"><div class="sp"><span class="chip pend">Оферта</span> <span class="big">A-02 · 18.12.</span><div class="muted">Зона A — Приземен · изтича след <span class="cd">01:59:42</span></div></div><button class="btn warn" onclick="offerAct('decline')">Откажи</button><button class="btn raised" onclick="offerAct('accept')">Приеми</button></div>
+  <div id="b-up"></div><div id="b-w" style="display:none"></div><div id="b-h" style="display:none" class="past"></div>
+ </div>
+</div>
+
+<div id="variant-c" class="variant" style="display:none">
+ <h1>Моите резервации</h1>
+ <div class="row" style="margin-bottom:12px"><button class="btn raised offerEl" onclick="openDlg('dlgo')">🎉 Имате оферта (1)</button></div>
+ <div class="card" style="padding:0" id="up-c"></div>
+ <div class="sec"><h2>Чакам за място</h2></div><div class="card" style="padding:0" id="w-c"></div>
+ <div class="sec"><h2>История</h2></div><div class="card past" style="padding:0" id="h-c"></div>
+</div>
+</div></div>
+
+<div class="scrim" id="dlgo"><div class="dialog"><h2>🎉 Освободи се място</h2><p><b>A-02</b>, Зона A — Приземен, 18.12.2026</p><p class="muted">Офертата изтича след <span class="cd">01:59:42</span></p><div class="actions"><button class="btn warn" onclick="offerAct('decline')">Откажи</button><button class="btn raised" onclick="offerAct('accept')">Приеми</button></div></div></div>
+<div class="scrim" id="dlgc"><div class="dialog"><h2>Отказ на резервация</h2><p id="dcm"></p><div class="actions"><button class="btn" onclick="closeDlg('dlgc')">Назад</button><button class="btn warn" onclick="doCancel(this)">Откажи резервацията</button></div></div></div>
+<script src="../themes/shared.js"></script>
+<script>
+let up=[['B-03','17.12.2026','Зона B — Подземен',['⚡ EV']],['A-01','21.12.2026','Зона A — Приземен',[]]];
+let wl=[['Зона A','18.12.2026','№2'],['Зона C','22.12.2026','№1']];
+const hist=[['A-04','10.12.2026','Потвърдена','ok'],['B-01','09.12.2026','Отказана','off'],['C-02','05.12.2026','Изтекла оферта','bad']];
+let cur=null;
+const upH=()=>up.length?up.map((r,i)=>`<div class="item"><div class="sp"><span class="big">${r[0]} · ${r[1]}</span><div class="muted">${r[2]} ${r[3].map(c=>`<span class="chip ev">${c}</span>`).join('')}</div></div><span class="chip ok">Потвърдена</span><button class="btn warn" onclick="askC(${i})">Откажи</button></div>`).join(''):'<div class="empty muted">Нямате предстоящи резервации</div>';
+const wH=()=>wl.length?wl.map((r,i)=>`<div class="item"><div class="sp"><span class="big">${r[0]} · ${r[1]}</span><div class="muted">Позиция в опашката: ${r[2]}</div></div><span class="chip pend">Чакам</span><button class="btn warn" onclick="leave(${i})">Напусни списъка</button></div>`).join(''):'<div class="empty muted">Не чакате за място</div>';
+const hH=()=>hist.map(r=>`<div class="item"><div class="sp"><span class="big">${r[0]} · ${r[1]}</span></div><span class="chip ${r[3]}">${r[2]}</span></div>`).join('');
+function render(){['a','c'].forEach(k=>{document.getElementById('up-'+k).innerHTML=upH();document.getElementById('w-'+k).innerHTML=wH();document.getElementById('h-'+k).innerHTML=hH()});
+ b_up.innerHTML=upH();b_w.innerHTML=wH();b_h.innerHTML=hH()}
+function tb(el,k){el.parentElement.querySelectorAll('div').forEach(d=>d.classList.remove('on'));el.classList.add('on');['up','w','h'].forEach(x=>document.getElementById('b-'+x).style.display=x===k?'block':'none')}
+function askC(i){cur=i;dcm.textContent=`Да откажете ${up[i][0]} за ${up[i][1]}? Мястото ще се предложи на първия в чакащия списък.`;openDlg('dlgc')}
+function doCancel(b){fakeSave(b,()=>{up.splice(cur,1);closeDlg('dlgc');toast('Резервацията е отказана');render()})}
+function leave(i){wl.splice(i,1);toast('Напуснахте чакащия списък');render()}
+function offerAct(a){closeDlg('dlgo');document.querySelectorAll('.offerEl').forEach(e=>e.style.display='none');
+ if(a==='accept'){up.push(['A-02','18.12.2026','Зона A — Приземен',[]]);wl.shift();toast('Офертата е приета — резервацията е потвърдена')}else{wl.shift();toast('Офертата е отказана')}render()}
+function toggleOffer(){document.querySelectorAll('.offerEl').forEach(e=>e.style.display='')}
+let s=7182;setInterval(()=>{s--;const t=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');document.querySelectorAll('.cd').forEach(e=>e.textContent=t)},1000);
+render();
+</script></body></html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><title>Sketch 005: Admin dashboard</title>
+<link rel="stylesheet" href="../themes/default.css"><link rel="stylesheet" href="../themes/shared.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi .v{font-size:30px;font-weight:500;color:var(--color-primary)}.kpi .l{color:var(--color-text-muted);font-size:var(--text-xs)}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.chart{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:8px}
+.chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.chart .b{width:100%;background:var(--color-primary);border-radius:4px 4px 0 0;transition:all .3s;min-height:2px}
+.chart .c:hover .b{background:var(--color-accent)}.chart small{color:var(--color-text-muted);font-size:11px}
+.zbar{display:grid;grid-template-columns:130px 1fr 50px;gap:10px;align-items:center;margin:10px 0}
+.zbar .t{height:12px;background:#e5e7ef;border-radius:6px;overflow:hidden}.zbar .t i{display:block;height:100%;background:var(--color-accent);transition:width .4s}
+.zbar .t i.hi{background:var(--color-warn)}
+.rank{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--color-border)}.rank .no{width:24px;height:24px;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary);text-align:center;line-height:24px;font-weight:500}
+.big{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center}
+.ring{width:170px;height:170px;border-radius:50%;background:conic-gradient(var(--color-primary) 0 71%,#e5e7ef 0);display:flex;align-items:center;justify-content:center}
+.ring div{width:120px;height:120px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:500}
+@media(max-width:800px){.two,.big{grid-template-columns:1fr}}
+</style></head><body>
+<div id="variant-nav">
+ <button class="variant-tab active" data-v="a" onclick="showVariant('a',this)">A: KPI + графика ★ Избран</button>
+ <button class="variant-tab" data-v="b" onclick="showVariant('b',this)">B: Графика на първо място</button>
+ <button class="variant-tab" data-v="c" onclick="showVariant('c',this)">C: Компактни таблици</button>
+</div>
+<div id="viewport">
+<div class="toolbar"><b>🅿 ParkEasy</b><a class="on">Дашборд</a><a>Зони и места</a><span class="sp"></span><span>Админ</span><a>Изход</a></div>
+<div class="page">
+ <div class="row" style="margin-bottom:12px"><h1 class="sp" style="margin:0">Дашборд</h1>
+  <span class="chip sel on" onclick="per(this,7)">7 дни</span><span class="chip sel" onclick="per(this,14)">14 дни</span><span class="chip sel" onclick="per(this,30)">30 дни</span>
+  <button class="btn" onclick="loadS(this)">⟳ Обнови</button></div>
+ <div id="loading" class="card muted" style="display:none">Зареждане…</div>
+
+ <div id="variant-a" class="variant">
+  <div class="kpis" id="kpi"></div>
+  <div class="two"><div class="card"><h2>Резервации по дни</h2><div class="chart" id="ch1"></div></div><div class="card"><h2>Топ потребители</h2><div id="top1"></div></div></div>
+  <div class="card" style="margin-top:16px"><h2>Заетост по зони (днес)</h2><div id="zb"></div></div>
+ </div>
+
+ <div id="variant-b" class="variant" style="display:none">
+  <div class="card"><h2>Резервации по дни</h2><div class="chart" style="height:260px" id="ch2"></div></div>
+  <div class="two" style="margin-top:16px"><div class="card big"><div class="ring"><div>71%<small class="muted" style="font-size:12px">заетост днес</small></div></div><div id="zb2"></div></div><div class="card"><h2>Топ потребители</h2><div id="top2"></div></div></div>
+ </div>
+
+ <div id="variant-c" class="variant" style="display:none">
+  <div class="card" style="padding:0;margin-bottom:16px"><table><thead><tr><th>Зона</th><th>Места</th><th>Заети днес</th><th>Заетост</th><th>Чакащи</th></tr></thead><tbody>
+   <tr><td>A — Приземен</td><td>12</td><td>10</td><td><span class="chip bad">83%</span></td><td>3</td></tr>
+   <tr><td>B — Подземен</td><td>20</td><td>13</td><td><span class="chip pend">65%</span></td><td>0</td></tr>
+   <tr><td>C — Двор</td><td>8</td><td>4</td><td><span class="chip ok">50%</span></td><td>0</td></tr></tbody></table></div>
+  <div class="card" style="padding:0"><table><thead><tr><th>#</th><th>Потребител</th><th>Резервации</th><th>Откази</th></tr></thead><tbody id="top3"></tbody></table></div>
+ </div>
+</div></div>
+<script src="../themes/shared.js"></script>
+<script>
+const days=['пн','вт','ср','чт','пт','сб','нд','пн','вт','ср','чт','пт','сб','нд','пн','вт','ср','чт','пт','сб','нд','пн','вт','ср','чт','пт','сб','нд','пн','вт'];
+const vals=[34,38,31,36,29,4,2,35,37,40,33,30,5,3,36,38,34,39,31,4,2,33,35,38,36,32,3,2,34,37];
+const users=[['Мария Иванова',18,2],['Георги Петров',16,4],['Елена Стоянова',14,1],['Димитър Колев',12,3],['Ана Христова',11,0]];
+const zones=[['A — Приземен',83],['B — Подземен',65],['C — Двор',50]];
+let n=7;
+function bars(el){const v=vals.slice(0,n),m=Math.max(...v);document.getElementById(el).innerHTML=v.map((x,i)=>`<div class="c" title="${x} резервации"><small>${x}</small><div class="b" style="height:${x/m*85}%"></div><small>${days[i]}</small></div>`).join('')}
+function top(el){document.getElementById(el).innerHTML=users.map((u,i)=>`<div class="rank"><span class="no">${i+1}</span><span class="sp">${u[0]}</span><b>${u[1]}</b></div>`).join('')}
+function zb(el){document.getElementById(el).innerHTML=zones.map(z=>`<div class="zbar"><span>${z[0]}</span><div class="t"><i class="${z[1]>80?'hi':''}" style="width:${z[1]}%"></i></div><b>${z[1]}%</b></div>`).join('')}
+function render(){kpi.innerHTML=[['71%','Заетост днес'],[vals.slice(0,n).reduce((a,b)=>a+b),'Резервации ('+n+' дни)'],['5','Чакащи в опашки'],['12%','Отказани']].map(k=>`<div class="card kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+ bars('ch1');bars('ch2');top('top1');top('top2');zb('zb');zb('zb2');top3.innerHTML=users.map((u,i)=>`<tr><td>${i+1}</td><td>${u[0]}</td><td>${u[1]}</td><td>${u[2]}</td></tr>`).join('')}
+function per(el,d){el.parentElement.querySelectorAll('.chip.sel').forEach(c=>c.classList.remove('on'));el.classList.add('on');n=d;render()}
+function loadS(b){fakeSave(b,()=>{toast('Данните са обновени')})}
+render();
+</script></body></html>
