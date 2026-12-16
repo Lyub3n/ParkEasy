@@ -19,6 +19,7 @@
 - **D-03:** При 401 се прави един общ refresh за всички паралелни заявки, после всяка се повтаря само веднъж. 401 от `login`, `register`, `refresh` и `logout` не пуска refresh (без цикъл).
 - **D-04:** При code `refresh_conflict`: изчакай ~300 ms и опитай refresh още веднъж.
 - **D-05:** Неуспешен refresh с 401 изчиства сесията и води към `/login?returnUrl=...`. Мрежова грешка или 5xx не изкарва потребителя.
+  - *Clarification (not a changed decision):* само interceptor-ът добавя `reason=expired` към `/login` (`/login?reason=expired[&returnUrl=...]`). `authGuard` пренасочва само с `returnUrl` (без `reason`), затова гост, който отваря защитена страница, не вижда съобщението „Сесията ви изтече“.
 - **D-06:** `returnUrl` приема само вътрешни пътища. Токенът се праща само към `/api`.
 - **D-07:** `authGuard`, `guestGuard`, `adminGuard`. Вход и регистрация водят към `/availability` (или към валиден `returnUrl`).
 
