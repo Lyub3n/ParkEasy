@@ -250,7 +250,7 @@ public class WaitlistTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(busy, otherSpot, date)).StatusCode);
 
         await a.DeleteAsync($"/api/reservations/{resA}");
-        Assert.Equal(WaitlistStatus.Waiting, await StatusAsync(eBusy)); // skipped: has Confirmed
+        Assert.Equal(WaitlistStatus.Superseded, await StatusAsync(eBusy)); // closed when its Confirmed was created (WAIT-07)
         Assert.Equal(WaitlistStatus.Waiting, await StatusAsync(eEv));   // skipped: needs EV, spot is plain
         Assert.Equal(WaitlistStatus.Offered, await StatusAsync(ePlain));
         Assert.Equal(plain, (await ReservationAsync((await EntryAsync(ePlain)).OfferedReservationId!.Value)).SpotId);
@@ -317,17 +317,23 @@ public class WaitlistTests(ApiFactory factory)
         var spot = await api.CreateSpotAsync(admin, zone);
         var otherSpot = await api.CreateSpotAsync(admin, otherZone);
         var (a, _) = await api.EmployeeAsync();
+        var (h, _) = await api.EmployeeAsync();
         var (w, _) = await api.EmployeeAsync();
         var date = TestDate();
 
         var resA = await ReservationIdAsync(await api.ReserveAsync(a, spot, date));
+        var resH = await ReservationIdAsync(await api.ReserveAsync(h, otherSpot, date));
         var ew = await JoinOkAsync(w, zone, date);
-        var other = await ReservationIdAsync(await api.ReserveAsync(w, otherSpot, date));
+        var ewOther = await JoinOkAsync(w, otherZone, date);
 
-        await a.DeleteAsync($"/api/reservations/{resA}"); // w is skipped, spot stays free
+        // w receives a Pending offer in the other zone (Pending closes nothing, WAIT-07)
+        await h.DeleteAsync($"/api/reservations/{resH}");
+        var otherOffer = (await EntryAsync(ewOther)).OfferedReservationId!.Value;
+
+        await a.DeleteAsync($"/api/reservations/{resA}"); // w is skipped (holds a Pending), spot stays free
         Assert.Equal(WaitlistStatus.Waiting, await StatusAsync(ew));
 
-        await w.DeleteAsync($"/api/reservations/{other}");
+        await w.PostAsync($"/api/reservations/{otherOffer}/decline", null);
         await using (var scope = factory.CreateDbScope())
         {
             await scope.ServiceProvider.GetRequiredService<WaitlistOfferService>()
