@@ -50,8 +50,8 @@
 | GET | `/api/reservations/mine?from=&to=&status=&page=` | auth | Моите резервации и история | 3 |
 | GET | `/api/reservations/{id}` | собственик/Admin | Резервация по Id | 3 |
 | DELETE | `/api/reservations/{id}` | собственик/Admin | Отказ (до края на деня на резервацията) | 3 |
-| POST | `/api/reservations/{id}/accept` | собственик на офертата | Приемане на оферта (`Pending → Confirmed`) | 3 |
-| POST | `/api/reservations/{id}/decline` | собственик на офертата | Отказ от оферта (`Pending → Declined`) | 3 |
+| POST | `/api/reservations/{id}/accept` | собственик на офертата | Приемане на оферта (`Pending → Confirmed`); 410 `offer_expired`, 409 `offer_not_pending` | 3 |
+| POST | `/api/reservations/{id}/decline` | собственик на офертата | Отказ от оферта (`Pending → Declined`), 204; следва оферта към следващия; `DELETE` на `Pending` е същото | 3 |
 
 ## Чакащ списък
 
@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | POST | `/api/waitlist` | auth | Записване `{zoneId, date, requireEvCharger?, requireAccessible?}` | 3 |
 | GET | `/api/waitlist/mine` | auth | Моите записи със статус и срок на офертата | 3 |
-| DELETE | `/api/waitlist/{id}` | собственик | Напускане на списъка | 3 |
+| DELETE | `/api/waitlist/{id}` | собственик | Напускане на списъка (`Waiting → Cancelled`; `Offered` = decline на офертата; чужд запис → 404) | 3 |
 
 ## Админ / дашборд
 
@@ -94,8 +94,17 @@
 | 400 `validation_error` | Невалидни данни |
 | 429 `rate_limited` | Твърде много заявки към login/register |
 | 409 `spot_taken` | Мястото вече има активна резервация/оферта за деня |
-| 409 `user_already_reserved` | Потребителят вече има `Pending`/`Confirmed` за деня |
-| 410 / 409 | `accept` на вече изтекла оферта |
+| 409 `user_already_reserved` | Потребителят вече има `Pending`/`Confirmed` за деня (и при запис в списъка) |
+| 409 `spots_available` | `POST /api/waitlist`, докато има свободно подходящо място |
+| 409 `already_waiting` | Потребителят вече е `Waiting`/`Offered` за зоната и деня |
+| 409 `has_future_reservations` | Деактивиране на зона/място с бъдещи `Pending`/`Confirmed` |
+| 409 `duplicate_name` | Име на зона / етикет на място вече съществува |
+| 409 `offer_not_pending` | Резервацията/офертата не е `Pending` (accept/decline/DELETE) |
+| 410 `offer_expired` | `accept` на изтекла оферта |
+| 400 `date_out_of_range` | Дата извън хоризонта (минала или след +14 дни) |
+| 400 `spot_inactive` | Мястото или зоната е неактивна |
+| 400 `validation_error` | Невалидни данни |
+| 404 `not_found` | Липсващ или чужд ресурс (accept/decline/leave на чужд запис) |
 | 403 | Не-Admin към Admin маршрути |
 | 503 | `/health`, когато базата е недостъпна (без изтичане на детайли) |
 
