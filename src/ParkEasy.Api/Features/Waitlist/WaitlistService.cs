@@ -7,7 +7,8 @@ using ParkEasy.Api.Features.Reservations;
 
 namespace ParkEasy.Api.Features.Waitlist;
 
-public class WaitlistService(AppDbContext db, OfficeClock clock, WaitlistOfferService offers, ReservationService reservations)
+public class WaitlistService(AppDbContext db, OfficeClock clock, WaitlistOfferService offers,
+    ReservationService reservations, OfferExpiryService expiry)
 {
     public const string UserZoneDateIndex = "UX_Waitlist_User_Zone_Date_Active";
 
@@ -20,6 +21,7 @@ public class WaitlistService(AppDbContext db, OfficeClock clock, WaitlistOfferSe
 
     public async Task<ResResult<WaitlistEntryDto>> JoinAsync(Guid userId, JoinWaitlistRequest request, CancellationToken ct)
     {
+        await expiry.ProcessExpiredAsync(ct);
         var zoneId = request.ZoneId!.Value;
         var date = request.Date!.Value;
         if (!clock.IsWithinHorizon(date))
@@ -91,6 +93,7 @@ public class WaitlistService(AppDbContext db, OfficeClock clock, WaitlistOfferSe
 
     public async Task<List<WaitlistEntryDto>> MineAsync(Guid userId, CancellationToken ct)
     {
+        await expiry.ProcessExpiredAsync(ct);
         var rows = await Project(db.WaitlistEntries.AsNoTracking().Where(w => w.UserId == userId)).ToListAsync(ct);
         return rows.OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList();
     }

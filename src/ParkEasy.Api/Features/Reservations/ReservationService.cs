@@ -8,7 +8,7 @@ using ParkEasy.Api.Features.Waitlist;
 
 namespace ParkEasy.Api.Features.Reservations;
 
-public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOfferService offers)
+public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOfferService offers, OfferExpiryService expiry)
 {
     public const string SpotDateIndex = "UX_Reservation_Spot_Date_Active";
     public const string UserDateIndex = "UX_Reservation_User_Date_Active";
@@ -18,8 +18,11 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
 
     // ---- Create (RES-03, RES-04, D-10, D-18) ----
 
-    public Task<ResResult<ReservationDto>> CreateAsync(Guid userId, Guid spotId, DateOnly date, CancellationToken ct) =>
-        DeadlockRetry.RunAsync(() => CreateOnceAsync(userId, spotId, date, ct), db.ChangeTracker.Clear);
+    public async Task<ResResult<ReservationDto>> CreateAsync(Guid userId, Guid spotId, DateOnly date, CancellationToken ct)
+    {
+        await expiry.ProcessExpiredAsync(ct);
+        return await DeadlockRetry.RunAsync(() => CreateOnceAsync(userId, spotId, date, ct), db.ChangeTracker.Clear);
+    }
 
     private async Task<ResResult<ReservationDto>> CreateOnceAsync(Guid userId, Guid spotId, DateOnly date, CancellationToken ct)
     {
@@ -64,7 +67,6 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
         try
         {
             await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
         {
@@ -79,7 +81,10 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
                 _ => throw new InvalidOperationException("Unexpected unique violation: " + pg.ConstraintName, ex),
             };
         }
-        return new(null, ToDto(reservation, spot, spot.Zone!));
+        var created = ToDto(reservation, spot, spot.Zone!);
+        await SupersedeOthersAsync(userId, date, ct);
+        await tx.CommitAsync(ct);
+        return new(null, created);
     }
 
     // ---- Get / list (D-17, D-19) ----
@@ -98,6 +103,7 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
     public async Task<ResResult<PagedResult<ReservationDto>>> MineAsync(
         Guid userId, DateOnly? from, DateOnly? to, string? status, int page, int pageSize, CancellationToken ct)
     {
+        await expiry.ProcessExpiredAsync(ct);
         if (page < 1 || pageSize < 1 || pageSize > 100)
         {
             return new(ApiErrors.ValidationError("page must be >= 1 and pageSize must be 1..100."));
@@ -141,8 +147,11 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
     public Task<ResResult<bool>> CancelAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct) =>
         DeadlockRetry.RunAsync(() => ReleaseOnceAsync(id, userId, isAdmin, declineOnly: false, ct), db.ChangeTracker.Clear);
 
-    public Task<ResResult<bool>> DeclineAsync(Guid id, Guid userId, CancellationToken ct) =>
-        DeadlockRetry.RunAsync(() => ReleaseOnceAsync(id, userId, false, declineOnly: true, ct), db.ChangeTracker.Clear);
+    public async Task<ResResult<bool>> DeclineAsync(Guid id, Guid userId, CancellationToken ct)
+    {
+        await expiry.ProcessExpiredAsync(ct);
+        return await DeadlockRetry.RunAsync(() => ReleaseOnceAsync(id, userId, false, declineOnly: true, ct), db.ChangeTracker.Clear);
+    }
 
     private async Task<ResResult<bool>> ReleaseOnceAsync(Guid id, Guid userId, bool isAdmin, bool declineOnly, CancellationToken ct)
     {
@@ -208,9 +217,29 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
 
     public async Task<ResResult<ReservationDto>> AcceptAsync(Guid id, Guid userId, CancellationToken ct)
     {
+        await expiry.ProcessExpiredAsync(ct);
+        return await DeadlockRetry.RunAsync(() => AcceptOnceAsync(id, userId, ct), db.ChangeTracker.Clear);
+    }
+
+    private async Task<ResResult<ReservationDto>> AcceptOnceAsync(Guid id, Guid userId, CancellationToken ct)
+    {
         for (var attempt = 0; attempt < 3; attempt++)
         {
             db.ChangeTracker.Clear();
+            var info = await db.Reservations.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new { x.UserId, x.SpotId, x.Spot!.ZoneId }).FirstOrDefaultAsync(ct);
+            if (info is null || info.UserId != userId)
+            {
+                return new(ApiErrors.NotFound());
+            }
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            // Lock order: zone, then spot.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM \"Zones\" WHERE \"Id\" = {info.ZoneId} FOR SHARE", ct);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM \"Spots\" WHERE \"Id\" = {info.SpotId} FOR SHARE", ct);
+
             var r = await db.Reservations.Include(x => x.Spot).ThenInclude(s => s!.Zone)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
             if (r is null || r.UserId != userId)
@@ -240,13 +269,71 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
             try
             {
                 await db.SaveChangesAsync(ct);
-                return new(null, ToDto(r, r.Spot!, r.Spot!.Zone!));
             }
             catch (DbUpdateConcurrencyException)
             {
-                // Reload and respond from the current state on the next iteration.
+                continue; // reload and respond from the current state on the next iteration
             }
+            var dto = ToDto(r, r.Spot!, r.Spot!.Zone!);
+            await SupersedeOthersAsync(userId, r.Date, ct);
+            await tx.CommitAsync(ct);
+            return new(null, dto);
         }
         return new(ApiErrors.OfferNotPending());
+    }
+
+    // ---- Superseded closing (WAIT-07, spec 4.6) ----
+
+    /// <summary>
+    /// After the user holds a Confirmed reservation for the date: their other Waiting/Offered entries become
+    /// Superseded, linked Pending offers are cancelled and those spots re-offered. Runs inside the caller's
+    /// transaction, after the caller's first SaveChanges. A Pending offer alone never calls this.
+    /// </summary>
+    private async Task SupersedeOthersAsync(Guid userId, DateOnly date, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var entries = await db.WaitlistEntries.Where(w => w.UserId == userId && w.Date == date
+                && (w.Status == WaitlistStatus.Waiting || w.Status == WaitlistStatus.Offered)).ToListAsync(ct);
+            if (entries.Count == 0)
+            {
+                return;
+            }
+            var now = clock.NowUtc;
+            var freed = new List<(Guid ZoneId, Guid SpotId)>();
+            foreach (var e in entries)
+            {
+                if (e.Status == WaitlistStatus.Offered && e.OfferedReservationId is { } offerId)
+                {
+                    var pending = await db.Reservations.Include(x => x.Spot)
+                        .FirstOrDefaultAsync(x => x.Id == offerId && x.Status == ReservationStatus.Pending, ct);
+                    if (pending is not null)
+                    {
+                        pending.Status = ReservationStatus.Cancelled;
+                        pending.UpdatedAt = now;
+                        freed.Add((pending.Spot!.ZoneId, pending.SpotId));
+                    }
+                }
+                e.Status = WaitlistStatus.Superseded;
+            }
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 2)
+            {
+                db.ChangeTracker.Clear();
+                continue;
+            }
+            foreach (var (zoneId, spotId) in freed.OrderBy(f => f.ZoneId).ThenBy(f => f.SpotId))
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM \"Zones\" WHERE \"Id\" = {zoneId} FOR SHARE", ct);
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM \"Spots\" WHERE \"Id\" = {spotId} FOR SHARE", ct);
+                await offers.OfferFreedSpotAsync(spotId, date, ct);
+            }
+            return;
+        }
     }
 }

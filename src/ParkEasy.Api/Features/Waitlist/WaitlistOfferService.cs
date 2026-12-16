@@ -130,6 +130,20 @@ public class WaitlistOfferService(AppDbContext db, OfficeClock clock, IOptions<W
             return true;
         }, db.ChangeTracker.Clear);
 
+    /// <summary>Runs ProcessWaitingAsync for every (zone, date) that still has Waiting entries (worker tick).</summary>
+    public async Task ProcessAllWaitingAsync(CancellationToken ct)
+    {
+        var today = clock.Today;
+        var pairs = await db.WaitlistEntries.AsNoTracking()
+            .Where(w => w.Status == WaitlistStatus.Waiting && w.Date >= today)
+            .Select(w => new { w.ZoneId, w.Date }).Distinct().ToListAsync(ct);
+        foreach (var p in pairs)
+        {
+            await ProcessWaitingAsync(p.ZoneId, p.Date, ct);
+        }
+        db.ChangeTracker.Clear();
+    }
+
     /// <summary>Runs ProcessWaitingAsync for every date of the zone that still has Waiting entries.</summary>
     public async Task ProcessWaitingForZoneAsync(Guid zoneId, CancellationToken ct)
     {

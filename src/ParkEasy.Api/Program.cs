@@ -57,7 +57,12 @@ builder.Services.AddScoped<ParkEasy.Api.Features.Availability.AvailabilityServic
 builder.Services.Configure<ParkEasy.Api.Features.Waitlist.WaitlistOptions>(
     builder.Configuration.GetSection(ParkEasy.Api.Features.Waitlist.WaitlistOptions.Section));
 builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistOfferService>();
+builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.OfferExpiryService>();
 builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistService>();
+if (builder.Configuration.GetValue("Waitlist:Worker:Enabled", true))
+{
+    builder.Services.AddHostedService<ParkEasy.Api.Features.Waitlist.OfferExpiryWorker>();
+}
 builder.Services.AddScoped<ParkEasy.Api.Features.Dashboard.DashboardService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

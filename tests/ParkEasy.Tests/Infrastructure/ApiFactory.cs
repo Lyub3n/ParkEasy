@@ -44,6 +44,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Issuer", "ParkEasy.Tests");
         builder.UseSetting("Jwt:Audience", "ParkEasy.Tests.Client");
         builder.UseSetting("RateLimiting:Auth:PermitLimit", "100000");
+        builder.UseSetting("Waitlist:Worker:Enabled", "false");
         builder.UseSetting("Seed:Admin:Email", SeedAdminEmail);
         builder.UseSetting("Seed:Admin:Password", SeedAdminPassword);
         foreach (var (key, value) in Settings)
@@ -55,6 +56,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = "test-only-signing-key-0123456789-abcdefghijklmnop",
+            ["Waitlist:Worker:Enabled"] = "false",
             ["Seed:Admin:Email"] = SeedAdminEmail,
             ["Seed:Admin:Password"] = SeedAdminPassword,
         }));

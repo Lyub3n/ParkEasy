@@ -4,11 +4,12 @@ using ParkEasy.Api.Domain;
 
 namespace ParkEasy.Api.Features.Availability;
 
-public class AvailabilityService(AppDbContext db)
+public class AvailabilityService(AppDbContext db, ParkEasy.Api.Features.Waitlist.OfferExpiryService expiry)
 {
     public async Task<AvailabilityDto> GetAsync(
         DateOnly date, Guid userId, Guid? zoneId, bool? hasEvCharger, bool? isAccessible, CancellationToken ct)
     {
+        await expiry.ProcessExpiredAsync(ct);
         var zones = await db.Zones.AsNoTracking().Where(z => z.IsActive && (zoneId == null || z.Id == zoneId))
             .OrderBy(z => z.Name).ToListAsync(ct);
         var zoneIds = zones.Select(z => z.Id).ToList();
