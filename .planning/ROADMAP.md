@@ -26,11 +26,11 @@ ParkEasy се изгражда за 5 дни от един разработчи�
 **Plans**: 5 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — ER диаграма (Mermaid) в docs/design/er-diagram.md
-- [ ] 01-02-PLAN.md — Списък с API endpoint-и в docs/design/api-endpoints.md
-- [ ] 01-03-PLAN.md — PostgreSQL в docker-compose + .env.example
-- [ ] 01-04-PLAN.md — Backend скелет (.NET 10, Swagger, GET /health с проверка на DB, xUnit)
-- [ ] 01-05-PLAN.md — Angular скелет (standalone, SCSS, Material, dev proxy)
+- [x] 01-01-PLAN.md — ER диаграма (Mermaid) в docs/design/er-diagram.md
+- [x] 01-02-PLAN.md — Списък с API endpoint-и в docs/design/api-endpoints.md
+- [x] 01-03-PLAN.md — PostgreSQL в docker-compose + .env.example
+- [x] 01-04-PLAN.md — Backend скелет (.NET 10, Swagger, GET /health с проверка на DB, xUnit)
+- [x] 01-05-PLAN.md — Angular скелет (standalone, SCSS, Material, dev proxy)
 
 ### Phase 2: Backend — данни и аутентикация
 **Goal**: Потребителите могат сигурно да се регистрират, влизат и достъпват ресурси според ролята си
