@@ -58,6 +58,7 @@ builder.Services.Configure<ParkEasy.Api.Features.Waitlist.WaitlistOptions>(
     builder.Configuration.GetSection(ParkEasy.Api.Features.Waitlist.WaitlistOptions.Section));
 builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistOfferService>();
 builder.Services.AddScoped<ParkEasy.Api.Features.Waitlist.WaitlistService>();
+builder.Services.AddScoped<ParkEasy.Api.Features.Dashboard.DashboardService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
