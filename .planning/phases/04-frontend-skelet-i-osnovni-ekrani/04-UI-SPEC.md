@@ -44,7 +44,7 @@ Non-exhaustive list of known-good components for this phase; the executor may us
 | MatButton | `@angular/material/button` | `matButton="filled"` primary actions, `text` for links |
 | MatChips | `@angular/material/chips` | EV / Достъпно filter chips (`mat-chip-listbox`, multi-select) and tile state/feature chips |
 | MatSelect | `@angular/material/select` | Zone filter |
-| MatDatepicker | `@angular/material/datepicker` | Date filter, min = today (Europe/Sofia), max = today+14; needs a native/`bg` date adapter with `firstDayOfWeek = 1` |
+| MatDatepicker | `@angular/material/datepicker` | Date filter, readonly input (no typed parsing; NativeDateAdapter.parse would read 05.01.2027 as May 1), opens by click and keyboard (Enter/Space/ArrowDown); min = today (Europe/Sofia), max = today+14; date adapter is a `NativeDateAdapter` subclass whose `getFirstDayOfWeek()` returns 1 (not browser-dependent) |
 | MatProgressBar | `@angular/material/progress-bar` | Zone occupancy bar (determinate) and request-pending bar (indeterminate) |
 | MatProgressSpinner | `@angular/material/progress-spinner` | Button-inline/initial loading |
 | MatSnackBar | `@angular/material/snack-bar` | Transient errors (429, network) |
@@ -161,6 +161,7 @@ Reservation dialog, waitlist button, my-reservations, history, offer banner, adm
 | Empty state heading (no spots at all) | Няма налични места |
 | Empty state body | Няма активни места за избраната дата. Опитайте с друга дата. |
 | Empty state heading (filters) | Няма места, отговарящи на филтрите |
+| Zone with total = 0, no filters (zone header) | Няма места (no occupancy bar, no "Пълна" chip) |
 | Empty state body (filters) | Променете филтрите или ги изчистете. Бутон: „Изчисти филтрите“ |
 | Loading | Зареждане на местата… |
 | Error state (data) | Не успяхме да заредим местата. Проверете връзката си и опитайте пак. Бутон: „Опитай пак“ |
@@ -173,7 +174,7 @@ Reservation dialog, waitlist button, my-reservations, history, offer banner, adm
 | Form: name long | Името може да е до 100 знака. |
 | `email_taken` | Този имейл вече е регистриран. |
 | Invalid credentials | Грешен имейл или парола. |
-| Session expired (after failed refresh redirect) | Сесията ви изтече. Влезте отново. (shown on /login only when redirected with `returnUrl`) |
+| Session expired (after failed refresh redirect) | Сесията ви изтече. Влезте отново. (shown on /login ONLY when the URL has `reason=expired`; only the auth interceptor sets it, after a failed refresh with 401, redirecting to `/login?reason=expired[&returnUrl=...]`; authGuard sends only `returnUrl`, so a guest's first visit to /availability shows no message) |
 | Destructive confirmation | none in this phase (logout is non-destructive, no confirmation) |
 
 All codes map through one shared translator (D-16) with the unknown-code fallback above.
