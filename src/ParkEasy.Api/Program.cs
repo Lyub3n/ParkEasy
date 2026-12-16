@@ -60,7 +60,27 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = "role",
             NameClaimType = "sub",
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(
+                    ApiErrors.Problem(StatusCodes.Status401Unauthorized, "Unauthorized", "unauthorized"),
+                    (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json", context.HttpContext.RequestAborted);
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(
+                    ApiErrors.Problem(StatusCodes.Status403Forbidden, "Forbidden", "forbidden"),
+                    (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json", context.HttpContext.RequestAborted);
+            },
+        };
     });
+builder.Services.AddSingleton<Microsoft.AspNetCore.Identity.IPasswordHasher<ParkEasy.Api.Domain.User>,
+    Microsoft.AspNetCore.Identity.PasswordHasher<ParkEasy.Api.Domain.User>>();
 builder.Services.AddAuthorization();
 
 var authPermitLimit = builder.Configuration.GetValue("RateLimiting:Auth:PermitLimit", 10);
@@ -103,7 +123,16 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var sp = scope.ServiceProvider;
+    var db = sp.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    // Seeding, like migrations (D-06), runs in Development only in this phase (D-07).
+    await AdminSeeder.SeedAsync(
+        db,
+        sp.GetRequiredService<Microsoft.AspNetCore.Identity.IPasswordHasher<ParkEasy.Api.Domain.User>>(),
+        app.Configuration,
+        sp.GetRequiredService<TimeProvider>(),
+        app.Logger);
 }
 
 if (app.Environment.IsDevelopment())
