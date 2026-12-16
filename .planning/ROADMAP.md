@@ -6,7 +6,7 @@ ParkEasy се изгражда за 5 дни от един разработчи�
 
 ## Phases
 
-- [ ] **Phase 1: Дизайн** - ER диаграма, endpoint-и, скици, скелет на двата проекта и PostgreSQL (docker-compose)
+- [x] **Phase 1: Дизайн** - ER диаграма, endpoint-и, скици, скелет на двата проекта и PostgreSQL (docker-compose)
 - [ ] **Phase 2: Backend — данни и аутентикация** - EF Core модели, миграции, DbContext, JWT с refresh cookie, роли
 - [ ] **Phase 3: Backend — бизнес логика и тестове** - Зони/места, резервации, чакащ списък, валидации, всички API endpoint-и, unit/интеграционни тестове (вкл. изтичане/auth/дашборд)
 - [ ] **Phase 4: Frontend — скелет и основни екрани** - Angular, routing, auth interceptor, логин/регистрация, зони/места
@@ -98,7 +98,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Дизайн | 0/0 | Not started | - |
+| 1. Дизайн | 5/5 | Complete | 2026-12-16 |
 | 2. Backend — данни и аутентикация | 0/0 | Not started | - |
 | 3. Backend — бизнес логика и тестове | 0/0 | Not started | - |
 | 4. Frontend — скелет и основни екрани | 0/0 | Not started | - |
