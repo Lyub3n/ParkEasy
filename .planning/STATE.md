@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Backend — бизнес логика и тестове
-status: Phase 3 in progress — plan 03-03 complete (3 of 5)
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-17T02:30:00.000Z"
+status: Phase 3 in progress — plan 03-04 complete (4 of 5)
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-12-17T03:30:00.000Z"
 last_activity: 2026-12-17
-last_activity_desc: Plan 03-03 complete (waitlist offers, accept/decline, ProcessWaitingAsync; 93 tests pass)
+last_activity_desc: Plan 03-04 complete (admin dashboard + reservation list; 101 tests pass)
 state_head: 2e6b013fd67919c0b669365935d3b6a31bd4f6af
 progress:
   total_phases: 6
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 ## Current Position
 
 Phase: 03 (Backend — бизнес логика) — IN PROGRESS
-Plan: 3 of 5 complete
-Status: 03-03 done; next 03-04 (dashboard)
-Last activity: 2026-12-17 — Plan 03-03 complete
+Plan: 4 of 5 complete
+Status: 03-04 done; next 03-05 (expiry worker, Superseded, concurrency audit)
+Last activity: 2026-12-17 — Plan 03-04 complete
 
 Progress: [███░░░░░░░] 33% (2 of 6 phases)
 
@@ -62,5 +62,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-17
-Stopped at: Completed 03-03-PLAN.md
+Stopped at: Completed 03-04-PLAN.md
 Resume file: None
