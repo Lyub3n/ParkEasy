@@ -11,6 +11,8 @@ public record AuthResult(AuthResponse Response, string RefreshToken, DateTime Re
 public class AuthService(AppDbContext db, TokenService tokens, ILogger<AuthService> logger)
 {
     private static readonly PasswordHasher<User> Hasher = new();
+    private static readonly User DummyUser = new();
+    private static readonly string DummyHash = Hasher.HashPassword(DummyUser, "dummy-password-for-timing");
 
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
@@ -40,6 +42,25 @@ public class AuthService(AppDbContext db, TokenService tokens, ILogger<AuthServi
             return null;
         }
 
+        return result;
+    }
+
+    /// <summary>Returns null for unknown email or wrong password (indistinguishable, D-11).</summary>
+    public async Task<AuthResult?> LoginAsync(LoginRequest request, CancellationToken ct)
+    {
+        var email = NormalizeEmail(request.Email);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+
+        // Verify against a dummy hash when the user is missing to equalize timing.
+        var verification = Hasher.VerifyHashedPassword(user ?? DummyUser, user?.PasswordHash ?? DummyHash, request.Password);
+        if (user is null || verification == PasswordVerificationResult.Failed)
+        {
+            logger.LogWarning("Login failed");
+            return null;
+        }
+
+        var result = IssueRefreshToken(user, DateTime.UtcNow);
+        await db.SaveChangesAsync(ct);
         return result;
     }
 

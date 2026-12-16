@@ -36,6 +36,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:Key", "test-only-signing-key-0123456789-abcdefghijklmnop");
         builder.UseSetting("Jwt:Issuer", "ParkEasy.Tests");
         builder.UseSetting("Jwt:Audience", "ParkEasy.Tests.Client");
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "100000");
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
