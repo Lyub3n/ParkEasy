@@ -80,4 +80,90 @@ public class ReservationService(AppDbContext db, OfficeClock clock)
         }
         return new(null, ToDto(reservation, spot, spot.Zone!));
     }
+
+    // ---- Get / list (D-17, D-19) ----
+
+    public async Task<ResResult<ReservationDto>> GetAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct)
+    {
+        var r = await db.Reservations.AsNoTracking().Include(x => x.Spot).ThenInclude(s => s!.Zone)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (r is null || (!isAdmin && r.UserId != userId))
+        {
+            return new(ApiErrors.NotFound());
+        }
+        return new(null, ToDto(r, r.Spot!, r.Spot!.Zone!));
+    }
+
+    public async Task<ResResult<PagedResult<ReservationDto>>> MineAsync(
+        Guid userId, DateOnly? from, DateOnly? to, string? status, int page, int pageSize, CancellationToken ct)
+    {
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+        {
+            return new(ApiErrors.ValidationError("page must be >= 1 and pageSize must be 1..100."));
+        }
+        ReservationStatus? parsed = null;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse<ReservationStatus>(status, true, out var s) || !Enum.IsDefined(s))
+            {
+                return new(ApiErrors.ValidationError("Unknown status."));
+            }
+            parsed = s;
+        }
+
+        var query = db.Reservations.AsNoTracking().Where(r => r.UserId == userId);
+        if (from is not null)
+        {
+            query = query.Where(r => r.Date >= from);
+        }
+        if (to is not null)
+        {
+            query = query.Where(r => r.Date <= to);
+        }
+        if (parsed is not null)
+        {
+            query = query.Where(r => r.Status == parsed);
+        }
+        var total = await query.CountAsync(ct);
+        var rows = await query.OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(r => new { r, r.Spot!.Label, r.Spot.ZoneId, ZoneName = r.Spot.Zone!.Name })
+            .ToListAsync(ct);
+        var items = rows.Select(x => new ReservationDto(x.r.Id, x.r.SpotId, x.Label, x.ZoneId, x.ZoneName,
+            x.r.Date, x.r.Status.ToString(), x.r.Source.ToString(), x.r.OfferExpiresAt)).ToList();
+        return new(null, new PagedResult<ReservationDto>(items, page, pageSize, total));
+    }
+
+    // ---- Cancel (RES-05, D-12, D-19) ----
+
+    public async Task<ResResult<bool>> CancelAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct)
+    {
+        var r = await db.Reservations.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (r is null || (!isAdmin && r.UserId != userId))
+        {
+            return new(ApiErrors.NotFound());
+        }
+        if (r.Status is not (ReservationStatus.Pending or ReservationStatus.Confirmed))
+        {
+            return new(ApiErrors.OfferNotPending());
+        }
+        if (r.Date < clock.Today)
+        {
+            return new(ApiErrors.DateOutOfRange());
+        }
+        r.Status = ReservationStatus.Cancelled;
+        r.UpdatedAt = clock.NowUtc;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone else changed it concurrently; it is no longer active in the state we expected.
+            db.ChangeTracker.Clear();
+            var current = await db.Reservations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+            return current is null ? new(ApiErrors.NotFound()) : new(ApiErrors.OfferNotPending());
+        }
+        return new(null, true);
+    }
 }
