@@ -12,6 +12,9 @@ public class AuthController(AuthService auth) : ControllerBase
     [EnableRateLimiting("auth")]
     [HttpPost("register")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
     {
         var result = await auth.RegisterAsync(request, ct);
@@ -79,6 +82,7 @@ public class AuthController(AuthService auth) : ControllerBase
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me(CancellationToken ct)
     {
         var sub = User.FindFirst("sub")?.Value;
