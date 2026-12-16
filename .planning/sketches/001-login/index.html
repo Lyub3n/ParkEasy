@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><title>Sketch 001: Login</title>
+<link rel="stylesheet" href="../themes/default.css"><link rel="stylesheet" href="../themes/shared.css">
+<style>
+.center{min-height:calc(100vh - 48px);display:flex;align-items:center;justify-content:center;padding:16px}
+.auth{width:380px;max-width:100%}
+.logo{font-size:var(--text-2xl);font-weight:500;color:var(--color-primary);margin-bottom:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 48px)}
+.hero{background:linear-gradient(135deg,var(--color-primary),var(--color-accent));color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-size:34px}.hero li{margin:8px 0}
+.tabs{display:flex;border-bottom:1px solid var(--color-border);margin:-16px -16px 16px}
+.tabs div{flex:1;text-align:center;padding:14px;cursor:pointer;color:var(--color-text-muted);border-bottom:2px solid transparent;transition:all .15s}
+.tabs div.on{color:var(--color-primary);border-color:var(--color-primary);font-weight:500}
+.form-pane{display:flex;align-items:center;justify-content:center;padding:24px}
+@media(max-width:700px){.split{grid-template-columns:1fr}.hero{display:none}}
+</style></head><body>
+<div id="variant-nav">
+ <button class="variant-tab active" data-v="a" onclick="showVariant('a',this)">A: Централна карта ★ Избран</button>
+ <button class="variant-tab" data-v="b" onclick="showVariant('b',this)">B: Split с hero</button>
+ <button class="variant-tab" data-v="c" onclick="showVariant('c',this)">C: Табове Вход/Регистрация</button>
+</div>
+<div id="viewport">
+
+<div id="variant-a" class="variant"><div class="center"><div class="card auth">
+ <div class="logo">🅿 ParkEasy</div><p class="muted">Резервирайте паркомясто в офиса</p>
+ <form onsubmit="return login(this)">
+  <div class="field"><label>Имейл</label><input type="email" placeholder="ivan@firma.bg" onblur="v(this)"><div class="msg">Невалиден имейл</div></div>
+  <div class="field"><label>Парола</label><input type="password" placeholder="••••••••" onblur="v(this,6)"><div class="msg">Минимум 6 символа</div></div>
+  <button class="btn raised" style="width:100%;padding:12px">Вход</button>
+ </form>
+ <p class="muted" style="text-align:center">Нямате акаунт? <a href="#" onclick="showVariant('c');return false">Регистрация</a></p>
+</div></div></div>
+
+<div id="variant-b" class="variant" style="display:none"><div class="split">
+ <div class="hero"><h1>🅿 ParkEasy</h1><ul><li>Свободни места за деня за секунди</li><li>Чакащ списък — мястото отива при първия</li><li>Без двойни резервации</li></ul></div>
+ <div class="form-pane"><div class="auth">
+  <h2>Добре дошли отново</h2>
+  <div class="field"><label>Имейл</label><input type="email" onblur="v(this)"><div class="msg">Невалиден имейл</div></div>
+  <div class="field"><label>Парола</label><input type="password" onblur="v(this,6)"><div class="msg">Минимум 6 символа</div></div>
+  <button class="btn raised" onclick="login(this)">Вход</button> <button class="btn" onclick="showVariant('c')">Регистрация</button>
+ </div></div>
+</div></div>
+
+<div id="variant-c" class="variant" style="display:none"><div class="center"><div class="card auth">
+ <div class="tabs"><div class="on" onclick="tab(this,0)">Вход</div><div onclick="tab(this,1)">Регистрация</div></div>
+ <div class="field reg" style="display:none"><label>Име</label><input placeholder="Иван Петров"></div>
+ <div class="field"><label>Имейл</label><input type="email" onblur="v(this)"><div class="msg">Невалиден имейл</div></div>
+ <div class="field"><label>Парола</label><input type="password" onblur="v(this,6)"><div class="msg">Минимум 6 символа</div></div>
+ <div class="field reg" style="display:none"><label>Повторете паролата</label><input type="password"></div>
+ <button class="btn raised" id="cbtn" style="width:100%;padding:12px" onclick="login(this)">Вход</button>
+</div></div></div>
+
+</div>
+<script src="../themes/shared.js"></script>
+<script>
+function v(el,min){const ok=min?el.value.length>=min:/^\S+@\S+\.\S+$/.test(el.value);el.parentElement.classList.toggle('err',!ok)}
+function login(f){const b=f.tagName==='FORM'?f.querySelector('button'):f;fakeSave(b,()=>toast('Успешен вход → /availability'));return false}
+function tab(el,i){el.parentElement.querySelectorAll('div').forEach(d=>d.classList.remove('on'));el.classList.add('on');
+ document.querySelectorAll('.reg').forEach(r=>r.style.display=i?'block':'none');document.getElementById('cbtn').textContent=i?'Регистрация':'Вход'}
+</script></body></html>

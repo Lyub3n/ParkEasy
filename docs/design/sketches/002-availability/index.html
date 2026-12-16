@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><title>Sketch 002: Availability</title>
+<link rel="stylesheet" href="../themes/default.css"><link rel="stylesheet" href="../themes/shared.css">
+<style>
+.filters{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.filters .field{margin:0;min-width:150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.spot{padding:14px;display:flex;flex-direction:column;gap:8px;transition:all .15s}
+.spot:hover{box-shadow:var(--shadow-md)}.spot .n{font-size:var(--text-xl);font-weight:500}
+.spot.taken{opacity:.55}
+.zone-full{text-align:center;padding:32px}
+.zone-hd{display:flex;align-items:center;gap:8px;margin:20px 0 8px}
+.bar{height:6px;background:#e5e7ef;border-radius:3px;overflow:hidden;width:120px}.bar i{display:block;height:100%;background:var(--color-accent)}
+.state-btns{margin-bottom:12px}
+</style></head><body>
+<div id="variant-nav">
+ <button class="variant-tab active" data-v="a" onclick="showVariant('a',this)">A: Карти-решетка</button>
+ <button class="variant-tab" data-v="b" onclick="showVariant('b',this)">B: Таблица</button>
+ <button class="variant-tab" data-v="c" onclick="showVariant('c',this)">C: Групирано по зони ★ Избран</button>
+</div>
+<div id="viewport">
+<div class="toolbar"><b>🅿 ParkEasy</b><a class="on">Свободни места</a><a>Моите резервации</a><span class="sp"></span><span>Иван П.</span><a>Изход</a></div>
+<div class="page">
+ <div class="filters card">
+  <div class="field"><label>Дата (днес…+14 дни)</label><input type="date" id="d" value="2026-12-17" min="2026-12-16" max="2026-12-30" onchange="render()"></div>
+  <div class="field"><label>Зона</label><select id="z" onchange="render()"><option value="">Всички</option><option>A — Приземен</option><option>B — Подземен</option><option>C — Двор</option></select></div>
+  <span class="chip sel" id="ev" onclick="toggleChip(this);render()">⚡ EV зарядна</span>
+  <span class="chip sel" id="acc" onclick="toggleChip(this);render()">♿ Достъпно място</span>
+  <span class="sp"></span>
+  <span class="muted">Състояние:</span>
+  <button class="btn" onclick="setState('ok')">Свободни</button><button class="btn" onclick="setState('full')">Зона пълна</button><button class="btn" onclick="setState('empty')">Няма резултат</button>
+ </div>
+ <div id="variant-a" class="variant"><div class="grid" id="ga"></div></div>
+ <div id="variant-b" class="variant" style="display:none"><div class="card" style="padding:0"><table><thead><tr><th>Място</th><th>Зона</th><th>Характеристики</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+ <div id="variant-c" class="variant" style="display:none"><div id="gc"></div></div>
+ <div id="msg"></div>
+</div></div>
+
+<div class="scrim" id="dlg"><div class="dialog"><h2>Потвърждение</h2><p id="dt"></p><div class="actions"><button class="btn" onclick="closeDlg('dlg')">Отказ</button><button class="btn raised" onclick="confirmR(this)">Резервирай</button></div></div></div>
+<script src="../themes/shared.js"></script>
+<script>
+const spots=[['A-01','A — Приземен',1,0,1],['A-02','A — Приземен',0,0,1],['A-03','A — Приземен',0,1,0],['A-04','A — Приземен',1,0,1],
+['B-01','B — Подземен',1,0,1],['B-02','B — Подземен',0,0,0],['B-03','B — Подземен',0,1,1],['C-01','C — Двор',0,0,1],['C-02','C — Двор',0,0,1]];
+let state='ok',pick=null,onList={};
+function setState(s){state=s;render()}
+function data(){const z=document.getElementById('z').value,ev=document.getElementById('ev').classList.contains('on'),ac=document.getElementById('acc').classList.contains('on');
+ return spots.filter(s=>(!z||s[1]===z)&&(!ev||s[2])&&(!ac||s[3])).map(s=>({id:s[0],z:s[1],ev:s[2],acc:s[3],free:state==='full'?0:s[4]}))}
+function chips(s){return(s.ev?'<span class="chip ev">⚡ EV</span> ':'')+(s.acc?'<span class="chip acc">♿</span>':'')}
+let mine=null;
+function card(s){const m=s.id===mine;return `<div class="card spot ${s.free||m?'':'taken'}" ${m?'style="border-color:var(--color-primary)"':''}><div class="row"><span class="n">${s.id}</span><span class="sp"></span>${m?'<span class="chip" style="background:var(--color-primary);color:#fff">★ Моя</span>':s.free?'<span class="chip ok">✔ Свободно</span>':'<span class="chip off">✖ Заето</span>'}</div><div class="muted">${s.z}</div><div>${chips(s)}</div><button class="btn raised" ${s.free?'':'disabled'} onclick="ask('${s.id}')">Резервирай</button></div>`}
+function fullBox(z){const on=onList[z];return `<div class="card zone-full"><div style="font-size:34px">🚫</div><h2>Зона „${z}“ е пълна за тази дата</h2><p class="muted">Запишете се в чакащия списък — ако място се освободи, получавате оферта за 2 часа.</p><button class="btn accent" ${on?'disabled':''} onclick="join('${z}',this)">${on?'Вече сте в списъка (№2)':'Запиши ме в чакащ списък'}</button></div>`}
+function render(){const d=data(),z=document.getElementById('z').value,free=d.filter(s=>s.free);
+ document.getElementById('msg').innerHTML='';
+ if(state==='empty'||!d.length){['ga','tb','gc'].forEach(i=>document.getElementById(i).innerHTML='');document.getElementById('msg').innerHTML='<div class="card zone-full muted">Няма места, отговарящи на филтрите.</div>';return}
+ if(!free.length){['ga','tb','gc'].forEach(i=>document.getElementById(i).innerHTML='');const zs=z?[z]:[...new Set(d.map(s=>s.z))];document.getElementById('msg').innerHTML=zs.map(fullBox).join('<br>');return}
+ document.getElementById('ga').innerHTML=d.map(card).join('');
+ document.getElementById('tb').innerHTML=d.map(s=>`<tr><td><b>${s.id}</b></td><td>${s.z}</td><td>${chips(s)}</td><td style="text-align:right">${s.free?`<button class="btn raised" onclick="ask('${s.id}')">Резервирай</button>`:'<span class="chip off">Заето</span>'}</td></tr>`).join('');
+ const g={};d.forEach(s=>(g[s.z]=g[s.z]||[]).push(s));
+ document.getElementById('gc').innerHTML=Object.entries(g).map(([z,l])=>{const f=l.filter(s=>s.free).length;return `<div class="zone-hd"><h2 style="margin:0">${z}</h2><div class="bar"><i style="width:${100-f/l.length*100}%"></i></div><span class="muted">${f}/${l.length} свободни</span><span class="sp"></span>${f?'':`<span class="chip bad">Пълна</span><button class="btn accent" ${onList[z]?'disabled':''} onclick="join('${z}',this)">${onList[z]?'В списъка':'Запиши ме в чакащ списък'}</button>`}</div><div class="grid">${l.map(card).join('')}</div>`}).join('')}
+function ask(id){pick=id;document.getElementById('dt').textContent=`Резервиране на място ${id} за ${document.getElementById('d').value}?`;openDlg('dlg')}
+function confirmR(b){fakeSave(b,()=>{closeDlg('dlg');const s=spots.find(x=>x[0]===pick);s[4]=0;mine=pick;toast('Резервирано: '+pick);render()})}
+function join(z,b){fakeSave(b,()=>{onList[z]=1;toast('Записан сте в чакащия списък за '+z);render()})}
+render();
+</script></body></html>
