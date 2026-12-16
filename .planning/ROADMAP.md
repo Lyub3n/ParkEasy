@@ -73,7 +73,7 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 03-01-PLAN.md — Зони/места (CRUD, деактивиране с 409), OfficeClock, demo seed, махане на AdminPing
+- [x] 03-01-PLAN.md — Зони/места (CRUD, деактивиране с 409), OfficeClock, demo seed, махане на AdminPing
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 03-02-PLAN.md — Наличност, резервации (създаване, отказ, история), тестове за конфликт и паралелни заявки

@@ -1,12 +1,12 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 02
-current_phase_name: Backend
-status: Phase 2 verified and complete — ready to plan Phase 3
-stopped_at: Completed 02-04-PLAN.md; Phase 2 verified (passed)
-last_updated: "2026-12-16T22:30:00.000Z"
+current_phase: 03
+current_phase_name: Backend — бизнес логика и тестове
+status: Phase 3 in progress — plan 03-01 complete (1 of 5)
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-17T01:30:00.000Z"
 last_activity: 2026-12-17
-last_activity_desc: Phase 2 verified (48 tests pass); Edge cookie check not confirmed
+last_activity_desc: Plan 03-01 complete (zones/spots, OfficeClock, demo seed; 66 tests pass)
 state_head: 2e6b013fd67919c0b669365935d3b6a31bd4f6af
 progress:
   total_phases: 6
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 
 ## Current Position
 
-Phase: 02 (Backend) — COMPLETE
-Plan: 4 of 4 in current phase
-Status: Phase 2 verified and complete — ready to plan Phase 3
-Last activity: 2026-12-17 — Phase 2 verified (passed); first Admin seed is Development-only
+Phase: 03 (Backend — бизнес логика) — IN PROGRESS
+Plan: 1 of 5 complete
+Status: 03-01 done; next 03-02 (availability and reservations)
+Last activity: 2026-12-17 — Plan 03-01 complete
 
 Progress: [███░░░░░░░] 33% (2 of 6 phases)
 
@@ -61,5 +61,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-17
-Stopped at: Completed 02-04-PLAN.md; Phase 2 verified
+Stopped at: Completed 03-01-PLAN.md
 Resume file: None
