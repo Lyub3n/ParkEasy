@@ -17,6 +17,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Extra settings applied via UseSetting; later plans add Jwt, Seed and RateLimiting keys.</summary>
     public Dictionary<string, string?> Settings { get; } = new();
 
+    /// <summary>Controllable clock registered as the API's TimeProvider.</summary>
+    public TestTimeProvider Time { get; } = new();
+
     public string ConnectionString => _container.GetConnectionString();
 
     public Task InitializeAsync() => _container.StartAsync();
@@ -41,6 +44,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             builder.UseSetting(key, value);
         }
+
+        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Time));
     }
 
     /// <summary>Creates a scope; resolve <see cref="AppDbContext"/> from its ServiceProvider.</summary>

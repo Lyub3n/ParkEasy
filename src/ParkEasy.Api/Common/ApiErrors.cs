@@ -22,6 +22,12 @@ public static class ApiErrors
     public static ObjectResult EmailTaken() =>
         Result(StatusCodes.Status409Conflict, "Email already registered", "email_taken");
 
+    public static ObjectResult InvalidRefreshToken() =>
+        Result(StatusCodes.Status401Unauthorized, "Invalid refresh token", "invalid_refresh_token");
+
+    public static ObjectResult RefreshConflict() =>
+        Result(StatusCodes.Status401Unauthorized, "Refresh token was just rotated", "refresh_conflict");
+
     public static ObjectResult InvalidCredentials() =>
         Result(StatusCodes.Status401Unauthorized, "Invalid credentials", "invalid_credentials",
             "Invalid email or password.");

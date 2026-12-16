@@ -39,4 +39,45 @@ public class AuthController(AuthService auth) : ControllerBase
         RefreshCookie.Append(Response, result.RefreshToken, result.RefreshExpiresAt);
         return Ok(result.Response);
     }
+
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Refresh(CancellationToken ct)
+    {
+        var result = await auth.RefreshAsync(Request.Cookies[RefreshCookie.Name], ct);
+        if (result.Success is { } success)
+        {
+            RefreshCookie.Append(Response, success.RefreshToken, success.RefreshExpiresAt);
+            return Ok(success.Response);
+        }
+
+        if (result.Failure == RefreshFailure.RefreshConflict)
+        {
+            // The browser already holds the new token: do not touch the cookie.
+            return Common.ApiErrors.RefreshConflict();
+        }
+
+        if (result.ClearCookie)
+        {
+            RefreshCookie.Delete(Response);
+        }
+
+        return Common.ApiErrors.InvalidRefreshToken();
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Me(CancellationToken ct)
+    {
+        var sub = User.FindFirst("sub")?.Value;
+        if (!Guid.TryParse(sub, out var id))
+        {
+            return Unauthorized();
+        }
+
+        var user = await auth.GetUserAsync(id, ct);
+        return user is null ? Unauthorized() : Ok(user);
+    }
 }
