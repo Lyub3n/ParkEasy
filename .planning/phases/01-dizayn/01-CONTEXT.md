@@ -26,7 +26,7 @@
 - **D-08:** Без entities, миграции и JWT във Фаза 1.
 
 ### Dev среда
-- **D-09:** `docker-compose.yml` съдържа само PostgreSQL, порт 5432, именуван volume.
+- **D-09:** `docker-compose.yml` съдържа само PostgreSQL, host порт 5433 (в контейнера 5432; `5433:5432`), именуван volume. Причина: host порт 5432 е зает от друг проект (контейнер `postgres-db`).
 - **D-10:** Паролата е в `.env` (извън Git); в Git е само `.env.example`.
 - **D-11:** Connection string на API-то е в user-secrets.
 - **D-12:** Angular ползва dev proxy към API-то, без CORS.
