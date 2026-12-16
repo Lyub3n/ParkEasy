@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 ## Current Position
 
 Phase: 1 of 6 (Дизайн)
-Plan: 0 of 0 in current phase
-Status: Ready to plan
-Last activity: 2026-12-16 — Roadmap created
+Plan: 5 of 5 in current phase
+Status: Phase 1 plans executed — ready for verification
+Last activity: 2026-12-16 — Executed plans 01-01..01-05
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 17%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 5
 
 ## Accumulated Context
 
@@ -27,6 +27,7 @@ Progress: [░░░░░░░░░░] 0%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 
+- Phase 1: PostgreSQL host port is 5433 (5432 is used by another project's container); API user-secrets use Port=5433.
 - Roadmap: 6 phases fixed by user from assignment.md. RES-01/RES-02 owned by Phase 4 (UI; availability endpoint built in Phase 3 as part of reservation logic); RES-06 and WAIT-08 owned by Phase 5 (UI plus supporting endpoints); QA-05 in Phase 5; QA-03 in Phase 2.
 
 ### Pending Todos
@@ -40,5 +41,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-16
-Stopped at: Roadmap created
+Stopped at: Phase 1 plans 01-01..01-05 executed; verification pending
 Resume file: None
