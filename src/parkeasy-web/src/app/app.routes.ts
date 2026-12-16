@@ -1,3 +1,17 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'availability' },
+  {
+    path: 'availability',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/availability/availability.component').then((m) => m.AvailabilityComponent),
+  },
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+  },
+];
