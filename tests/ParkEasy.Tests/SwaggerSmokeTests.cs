@@ -1,14 +1,14 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
+using ParkEasy.Tests.Infrastructure;
 
 namespace ParkEasy.Tests;
 
-public class SwaggerSmokeTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiCollection.Name)]
+public class SwaggerSmokeTests(ApiFactory factory)
 {
     [Fact]
     public async Task SwaggerDocument_ListsHealthEndpoint()
     {
-        using var client = factory.WithWebHostBuilder(b => b.UseEnvironment("Development")).CreateClient();
+        using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/swagger/v1/swagger.json");
 
