@@ -78,7 +78,7 @@ ParkEasy/
 ### Аутентикация (JWT)
 - `POST /auth/login` и `/auth/register` връщат **access токен в тялото** (кратък живот, напр. 15 мин) и поставят **refresh токен в cookie**: `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`.
 - Angular държи access токена **само в памет** (signal в `AuthService`); не ползва localStorage/sessionStorage. При презареждане на страницата приложението вика `POST /auth/refresh` (cookie-то се праща автоматично) за нов access токен; interceptor-ът прави същото при 401 (с single-flight, за да не се пускат паралелни refresh-ове).
-- В базата се пази само хешът на refresh токена; ротация при всеки refresh; повторна употреба на отменен токен → отмяна на цялата верига. `logout` отменя токена и изтрива cookie-то.
+- В базата се пази само хешът на refresh токена; ротация при всеки refresh; повторна употреба на отменен токен → отмяна на цялата верига. `logout` отменя токена и изтрива cookie-то. `logout` работи само с refresh cookie-то и не изисква валиден access токен.
 - CSRF: `SameSite=Strict` + cookie ограничено до `/api/auth` + refresh endpoint не изпълнява друго действие, освен издаване на токени. Access токенът не е в cookie → останалите endpoint-и не са уязвими на CSRF.
 - Swagger: Bearer схема за access токена; `/auth/refresh` работи в Swagger през браузърното cookie.
 
@@ -251,7 +251,7 @@ Id, Name (string(100), **unique**), Description?, IsActive. 1:N към Spot (`Re
 | POST | `/auth/register` | анонимен (access в тялото, refresh cookie) |
 | POST | `/auth/login` | анонимен (access в тялото, refresh cookie) |
 | POST | `/auth/refresh` | анонимен (чете refresh cookie, ротира го) |
-| POST | `/auth/logout` | auth (отменя refresh, трие cookie) |
+| POST | `/auth/logout` | анонимен, чете refresh cookie (отменя refresh, трие cookie) |
 | GET | `/auth/me` | auth |
 
 **Зони и места**

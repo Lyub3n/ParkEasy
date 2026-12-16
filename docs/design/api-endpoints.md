@@ -17,7 +17,7 @@
 | POST | `/api/auth/register` | анонимен | Регистрация на Employee; access токен в тялото, refresh cookie | 2 |
 | POST | `/api/auth/login` | анонимен | Вход; access токен в тялото, refresh cookie | 2 |
 | POST | `/api/auth/refresh` | анонимен | Чете refresh cookie, ротира го, връща нов access токен | 2 |
-| POST | `/api/auth/logout` | auth | Отменя refresh токена и изтрива cookie | 2 |
+| POST | `/api/auth/logout` | анонимен (чете refresh cookie) | Отменя refresh токена и изтрива cookie; не изисква access токен | 2 |
 | GET | `/api/auth/me` | auth | Текущ потребител | 2 |
 
 ## Зони и места
@@ -76,14 +76,23 @@
 
 - `register` и `login` връщат access токен (кратък живот, напр. 15 мин) в тялото и поставят refresh токена в cookie: `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`.
 - Останалите заявки носят `Authorization: Bearer <access token>`; access токенът не е в cookie.
-- Refresh токенът се ротира при всеки `refresh`; в базата се пази само хешът му.
+- Refresh токенът се ротира при всеки `refresh`; в базата се пази само хешът му. Cookie-то се казва `parkeasy_refresh`.
+- `logout` е идемпотентен, връща `204` и не изисква access токен: чете само refresh cookie-то, отменя токена и изтрива cookie-то (без cookie или с непознат токен също е `204`).
+- `POST /api/auth/refresh`: при липсващ, непознат, изтекъл или отменен токен връща `401 invalid_refresh_token`. Повторна употреба на заменен токен след прозореца за конфликт отменя всички активни токени на потребителя и изтрива cookie-то.
+- `refresh_conflict`: `401`, когато представеният токен е заменен преди по-малко от `Jwt:Refresh:ConflictWindowSeconds` (по подразбиране 10 s), например при два едновременни refresh-а (два таба). Нищо не се отменя, cookie-то НЕ се изтрива, защото браузърът вече държи новия токен; клиентът просто повтаря заявката или презарежда сесията.
 
 ## Грешки
 
-Всички грешки са `ProblemDetails`.
+Всички грешки са `ProblemDetails` с поле `code`.
 
 | Код | Случай |
 |---|---|
+| 409 `email_taken` | Имейлът вече е регистриран |
+| 401 `invalid_credentials` | Грешен имейл или парола (без разкриване кое) |
+| 401 `invalid_refresh_token` | Липсващ, непознат, изтекъл или отменен refresh токен |
+| 401 `refresh_conflict` | Токенът е заменен току-що (в рамките на прозореца), без отмяна и без изтриване на cookie |
+| 400 `validation_error` | Невалидни данни |
+| 429 `rate_limited` | Твърде много заявки към login/register |
 | 409 `spot_taken` | Мястото вече има активна резервация/оферта за деня |
 | 409 `user_already_reserved` | Потребителят вече има `Pending`/`Confirmed` за деня |
 | 410 / 409 | `accept` на вече изтекла оферта |
