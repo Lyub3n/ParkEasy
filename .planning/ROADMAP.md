@@ -23,7 +23,14 @@ ParkEasy се изгражда за 5 дни от един разработчи�
   1. ER диаграма, списък с API endpoint-и и скици на екраните са налични в `docs/` и могат да се прегледат
   2. `docker-compose up` стартира PostgreSQL, до който backend проектът се свързва
   3. Backend проектът (със Swagger) и Angular проектът се стартират и показват начална страница/отговор
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — ER диаграма (Mermaid) в docs/design/er-diagram.md
+- [ ] 01-02-PLAN.md — Списък с API endpoint-и в docs/design/api-endpoints.md
+- [ ] 01-03-PLAN.md — PostgreSQL в docker-compose + .env.example
+- [ ] 01-04-PLAN.md — Backend скелет (.NET 10, Swagger, GET /health с проверка на DB, xUnit)
+- [ ] 01-05-PLAN.md — Angular скелет (standalone, SCSS, Material, dev proxy)
 
 ### Phase 2: Backend — данни и аутентикация
 **Goal**: Потребителите могат сигурно да се регистрират, влизат и достъпват ресурси според ролята си
