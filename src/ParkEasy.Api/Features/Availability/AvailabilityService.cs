@@ -33,6 +33,11 @@ public class AvailabilityService(AppDbContext db, ParkEasy.Api.Features.Waitlist
             .ToListAsync(ct);
         var bySpot = active.ToDictionary(r => r.SpotId);
 
+        // D-31: a caller who already holds an active reservation that day (any zone) cannot waitlist.
+        var userHasActive = await db.Reservations.AsNoTracking()
+            .AnyAsync(r => r.UserId == userId && r.Date == date
+                && (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed), ct);
+
         var result = new List<ZoneAvailabilityDto>();
         foreach (var zone in zones)
         {
@@ -47,7 +52,8 @@ public class AvailabilityService(AppDbContext db, ParkEasy.Api.Features.Waitlist
                 return new SpotAvailabilityDto(s.Id, s.Label, s.HasEvCharger, s.IsAccessible, state);
             }).ToList();
             var free = zoneSpots.Count(s => s.State == "free");
-            result.Add(new ZoneAvailabilityDto(zone.Id, zone.Name, free, zoneSpots.Count, free == 0, zoneSpots));
+            result.Add(new ZoneAvailabilityDto(zone.Id, zone.Name, free, zoneSpots.Count,
+                zoneSpots.Count > 0 && free == 0 && !userHasActive, zoneSpots));
         }
         return new AvailabilityDto(date, result);
     }

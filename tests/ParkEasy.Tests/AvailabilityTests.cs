@@ -58,9 +58,67 @@ public class AvailabilityTests(ApiFactory factory)
         Assert.Contains("\"state\":\"taken\"", other);
 
         Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(c, s3, today)).StatusCode);
+        // 'a' already holds A1 that day, so cannot waitlist (D-31); a user without a reservation can.
         var full = await TestApiClient.JsonAsync(await a.GetAsync($"/api/availability?date={D(today)}&zoneId={zone}"));
-        Assert.True(full.GetProperty("zones")[0].GetProperty("canWaitlist").GetBoolean());
+        Assert.False(full.GetProperty("zones")[0].GetProperty("canWaitlist").GetBoolean());
+        var (d, _) = await api.EmployeeAsync();
+        var fullForD = await TestApiClient.JsonAsync(await d.GetAsync($"/api/availability?date={D(today)}&zoneId={zone}"));
+        Assert.True(fullForD.GetProperty("zones")[0].GetProperty("canWaitlist").GetBoolean());
         _ = cId;
+    }
+
+    private async Task<bool> CanWaitlistAsync(HttpClient c, DateOnly date, string query)
+    {
+        var json = await TestApiClient.JsonAsync(await c.GetAsync($"/api/availability?date={D(date)}&{query}"));
+        return json.GetProperty("zones")[0].GetProperty("canWaitlist").GetBoolean();
+    }
+
+    [Fact]
+    public async Task CanWaitlist_FalseWhenZoneHasNoMatchingSpots()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        await api.CreateSpotAsync(admin, zone, label: "P1");
+        var (u, _) = await api.EmployeeAsync();
+        // EV filter excludes every spot: total=0, free=0 -> must not be waitlistable.
+        Assert.False(await CanWaitlistAsync(u, api.Today(), $"zoneId={zone}&hasEvCharger=true"));
+    }
+
+    [Fact]
+    public async Task CanWaitlist_FalseWhenFreeSpotsExist()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        await api.CreateSpotAsync(admin, zone, label: "P1");
+        var (u, _) = await api.EmployeeAsync();
+        Assert.False(await CanWaitlistAsync(u, api.Today(), $"zoneId={zone}"));
+    }
+
+    [Fact]
+    public async Task CanWaitlist_TrueWhenFullAndCallerHasNoReservation()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var spot = await api.CreateSpotAsync(admin, zone, label: "P1");
+        var (a, _) = await api.EmployeeAsync();
+        var (u, _) = await api.EmployeeAsync();
+        Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(a, spot, api.Today())).StatusCode);
+        Assert.True(await CanWaitlistAsync(u, api.Today(), $"zoneId={zone}"));
+    }
+
+    [Fact]
+    public async Task CanWaitlist_FalseWhenCallerHoldsReservationInAnotherZone()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var spot = await api.CreateSpotAsync(admin, zone, label: "P1");
+        var otherZone = await api.CreateZoneAsync(admin);
+        var otherSpot = await api.CreateSpotAsync(admin, otherZone, label: "O1");
+        var (a, _) = await api.EmployeeAsync();
+        var (u, _) = await api.EmployeeAsync();
+        Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(a, spot, api.Today())).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await api.ReserveAsync(u, otherSpot, api.Today())).StatusCode);
+        Assert.False(await CanWaitlistAsync(u, api.Today(), $"zoneId={zone}"));
     }
 
     [Fact]
