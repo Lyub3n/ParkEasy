@@ -38,4 +38,24 @@ public class ZonesController(ZoneService zones) : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] ZoneRequest request, CancellationToken ct) =>
         Map(await zones.UpdateAsync(id, request, ct), Ok);
+
+    [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct) =>
+        Map(await zones.SetZoneActiveAsync(id, false, ct), Ok);
+
+    [HttpPost("{id:guid}/activate")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Activate(Guid id, CancellationToken ct) =>
+        Map(await zones.SetZoneActiveAsync(id, true, ct), Ok);
+
+    [HttpGet("{zoneId:guid}/spots")]
+    public async Task<IActionResult> ListSpots(Guid zoneId, [FromQuery] bool includeInactive, CancellationToken ct) =>
+        Map(await zones.ListSpotsAsync(zoneId, includeInactive && User.IsInRole("Admin"), ct), Ok);
+
+    [HttpPost("{zoneId:guid}/spots")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateSpot(Guid zoneId, [FromBody] SpotRequest request, CancellationToken ct) =>
+        Map(await zones.CreateSpotAsync(zoneId, request, ct),
+            s => Created($"/api/spots/{s.Id}", s));
 }

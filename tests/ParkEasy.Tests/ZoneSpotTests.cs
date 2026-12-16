@@ -116,4 +116,196 @@ public class ZoneSpotTests(ApiFactory factory)
 
         Assert.Equal(new DateOnly(2026, 7, 1), clock.Today);
     }
+
+    // ---- Task 2 ----
+
+    private static async Task<Guid> CreateSpotAsync(HttpClient admin, Guid zoneId, string? label = null,
+        bool ev = false, bool acc = false)
+    {
+        var r = await admin.PostAsJsonAsync($"/api/zones/{zoneId}/spots",
+            new { label = label ?? Unique("S"), hasEvCharger = ev, isAccessible = acc });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        return (await JsonAsync(r)).GetProperty("id").GetGuid();
+    }
+
+    private async Task<DateOnly> TodayAsync()
+    {
+        await using var scope = factory.CreateDbScope();
+        return scope.ServiceProvider.GetRequiredService<OfficeClock>().Today;
+    }
+
+    private async Task AddReservationAsync(Guid spotId, Guid userId, DateOnly date, ReservationStatus status)
+    {
+        await using var scope = factory.CreateDbScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var now = DateTime.UtcNow;
+        db.Reservations.Add(new Reservation
+        {
+            Id = Guid.NewGuid(),
+            SpotId = spotId,
+            UserId = userId,
+            Date = date,
+            Status = status,
+            Source = ReservationSource.Direct,
+            OfferExpiresAt = status == ReservationStatus.Pending ? now.AddHours(1) : null,
+            CreatedAt = now,
+            UpdatedAt = now,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task AdminCreatesAndListsSpot_EmployeeWriteIs403()
+    {
+        var admin = await AdminAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId, "A1", ev: true);
+        var (emp, _) = await EmployeeAsync();
+
+        var list = await emp.GetAsync($"/api/zones/{zoneId}/spots");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Contains(spotId.ToString(), await list.Content.ReadAsStringAsync());
+        var write = await emp.PostAsJsonAsync($"/api/zones/{zoneId}/spots", new { label = "B1" });
+        Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/zones/{Guid.NewGuid()}/spots")).StatusCode);
+    }
+
+    [Fact]
+    public async Task EditSpot_AllowedEvenWithActiveReservation()
+    {
+        var admin = await AdminAsync();
+        var (_, userId) = await EmployeeAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId, "E1");
+        await AddReservationAsync(spotId, userId, await TodayAsync(), ReservationStatus.Confirmed);
+
+        var r = await admin.PutAsJsonAsync($"/api/spots/{spotId}",
+            new { label = "E1x", hasEvCharger = true, isAccessible = true });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await JsonAsync(r);
+        Assert.Equal("E1x", body.GetProperty("label").GetString());
+        Assert.True(body.GetProperty("hasEvCharger").GetBoolean());
+        Assert.True(body.GetProperty("isAccessible").GetBoolean());
+    }
+
+    [Fact]
+    public async Task DeactivateSpot_WithConfirmedToday_Returns409()
+    {
+        var admin = await AdminAsync();
+        var (_, userId) = await EmployeeAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId);
+        await AddReservationAsync(spotId, userId, await TodayAsync(), ReservationStatus.Confirmed);
+
+        var r = await admin.PostAsync($"/api/spots/{spotId}/deactivate", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Contains("\"code\":\"has_future_reservations\"", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task DeactivateSpot_WithOnlyCancelledOrPast_Succeeds()
+    {
+        var admin = await AdminAsync();
+        var (_, userId) = await EmployeeAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId);
+        var today = await TodayAsync();
+        await AddReservationAsync(spotId, userId, today, ReservationStatus.Cancelled);
+        await AddReservationAsync(spotId, userId, today.AddDays(-1), ReservationStatus.Confirmed);
+
+        var r = await admin.PostAsync($"/api/spots/{spotId}/deactivate", null);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.False((await JsonAsync(r)).GetProperty("isActive").GetBoolean());
+    }
+
+    [Fact]
+    public async Task DeactivateZone_WithPendingReservation_Returns409()
+    {
+        var admin = await AdminAsync();
+        var (_, userId) = await EmployeeAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId);
+        await AddReservationAsync(spotId, userId, (await TodayAsync()).AddDays(2), ReservationStatus.Pending);
+
+        var r = await admin.PostAsync($"/api/zones/{zoneId}/deactivate", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Contains("has_future_reservations", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task DeactivateZone_KeepsSpotsActive_AndCancelsOnlyWaitingEntries()
+    {
+        var admin = await AdminAsync();
+        var (_, userId) = await EmployeeAsync();
+        var (_, user2) = await EmployeeAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId);
+        var date = (await TodayAsync()).AddDays(1);
+        Guid waiting = Guid.NewGuid(), offered = Guid.NewGuid();
+        await using (var scope = factory.CreateDbScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var now = DateTime.UtcNow;
+            db.WaitlistEntries.Add(new WaitlistEntry { Id = waiting, ZoneId = zoneId, UserId = userId, Date = date, Status = WaitlistStatus.Waiting, CreatedAt = now });
+            db.WaitlistEntries.Add(new WaitlistEntry { Id = offered, ZoneId = zoneId, UserId = user2, Date = date, Status = WaitlistStatus.Offered, CreatedAt = now });
+            await db.SaveChangesAsync();
+        }
+
+        var r = await admin.PostAsync($"/api/zones/{zoneId}/deactivate", null);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        await using var verify = factory.CreateDbScope();
+        var vdb = verify.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(WaitlistStatus.Cancelled, (await vdb.WaitlistEntries.AsNoTracking().SingleAsync(w => w.Id == waiting)).Status);
+        Assert.Equal(WaitlistStatus.Offered, (await vdb.WaitlistEntries.AsNoTracking().SingleAsync(w => w.Id == offered)).Status);
+        Assert.True((await vdb.Spots.AsNoTracking().SingleAsync(s => s.Id == spotId)).IsActive);
+        Assert.False((await vdb.Zones.AsNoTracking().SingleAsync(z => z.Id == zoneId)).IsActive);
+    }
+
+    [Fact]
+    public async Task Activate_IsIdempotent()
+    {
+        var admin = await AdminAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        var spotId = await CreateSpotAsync(admin, zoneId);
+        await admin.PostAsync($"/api/spots/{spotId}/deactivate", null);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var r = await admin.PostAsync($"/api/spots/{spotId}/activate", null);
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.True((await JsonAsync(r)).GetProperty("isActive").GetBoolean());
+        }
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/zones/{zoneId}/activate", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task DuplicateSpotLabelInZone_Returns409_ButOtherZoneAllowed()
+    {
+        var admin = await AdminAsync();
+        var z1 = await CreateZoneAsync(admin);
+        var z2 = await CreateZoneAsync(admin);
+        await CreateSpotAsync(admin, z1, "D1");
+
+        var dup = await admin.PostAsJsonAsync($"/api/zones/{z1}/spots", new { label = "d1" });
+        Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
+        Assert.Contains("duplicate_name", await dup.Content.ReadAsStringAsync());
+        await CreateSpotAsync(admin, z2, "D1");
+    }
+
+    [Fact]
+    public async Task InactiveZonesHiddenFromEmployeeList()
+    {
+        var admin = await AdminAsync();
+        var zoneId = await CreateZoneAsync(admin);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/zones/{zoneId}/deactivate", null)).StatusCode);
+        var (emp, _) = await EmployeeAsync();
+
+        Assert.DoesNotContain(zoneId.ToString(), await emp.GetStringAsync("/api/zones?includeInactive=true"));
+        Assert.Contains(zoneId.ToString(), await admin.GetStringAsync("/api/zones?includeInactive=true"));
+    }
 }

@@ -29,6 +29,8 @@ public class SwaggerSmokeTests(ApiFactory factory)
     [InlineData("/api/auth/me")]
     [InlineData("/api/zones")]
     [InlineData("/api/zones/{id}")]
+    [InlineData("/api/zones/{zoneId}/spots")]
+    [InlineData("/api/spots/{id}")]
     [InlineData("/health")]
     public async Task SwaggerDocument_ListsPath(string path)
     {
