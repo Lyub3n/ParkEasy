@@ -40,7 +40,7 @@
 
 | Метод | Път | Достъп | Описание | Фаза |
 |---|---|---|---|---|
-| GET | `/api/availability?date=&zoneId=&hasEvCharger=&isAccessible=` | auth | Свободни места; първо обработва изтеклите оферти | 3 |
+| GET | `/api/availability?date=&zoneId=&hasEvCharger=&isAccessible=` | auth | Свободни места; първо обработва изтеклите оферти. `canWaitlist` на зона = `total > 0` и `free = 0` и потребителят няма `Pending`/`Confirmed` резервация за деня | 3 |
 
 ## Резервации
 
@@ -96,6 +96,7 @@
 | 409 `spot_taken` | Мястото вече има активна резервация/оферта за деня |
 | 409 `user_already_reserved` | Потребителят вече има `Pending`/`Confirmed` за деня (и при запис в списъка) |
 | 409 `spots_available` | `POST /api/waitlist`, докато има свободно подходящо място |
+| 409 `no_matching_spots` | `POST /api/waitlist`, когато зоната няма активно място, отговарящо на EV/accessible изискванията |
 | 409 `already_waiting` | Потребителят вече е `Waiting`/`Offered` за зоната и деня |
 | 409 `has_future_reservations` | Деактивиране на зона/място с бъдещи `Pending`/`Confirmed` |
 | 409 `duplicate_name` | Име на зона / етикет на място вече съществува |

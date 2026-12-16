@@ -187,7 +187,7 @@ Id, Name (string(100), **unique**), Description?, IsActive. 1:N към Spot (`Re
 ## 4. Чакащ списък
 
 ### 4.1 Записване
-`POST /api/waitlist` с `{zoneId, date, requireEvCharger?, requireAccessible?}`. Предпоставки: валидна дата, потребителят няма `Pending`/`Confirmed` за деня, зоната е активна и няма свободно място, отговарящо на филтрите. Преди проверката за наличност се изпълнява обработка на изтеклите оферти (т. 4.3). Иначе → 409.
+`POST /api/waitlist` с `{zoneId, date, requireEvCharger?, requireAccessible?}`. Предпоставки: валидна дата, потребителят няма `Pending`/`Confirmed` за деня, зоната е активна и няма свободно място, отговарящо на филтрите. Преди проверката за наличност се изпълнява обработка на изтеклите оферти (т. 4.3). Ако зоната изобщо няма активно място, отговарящо на филтрите → 409 `no_matching_spots`. Иначе → 409.
 
 ### 4.2 Отказ на резервация и предлагане (единен алгоритъм `OfferFreedSpot`)
 Всичко в **една явна транзакция** (`BeginTransaction`), с **две отделни `SaveChanges`**:
@@ -278,6 +278,8 @@ Id, Name (string(100), **unique**), Description?, IsActive. 1:N към Spot (`Re
 | Метод | Път | Достъп |
 |---|---|---|
 | GET | `/availability?date=&zoneId=&hasEvCharger=&isAccessible=` | auth (първо обработва изтеклите оферти) |
+
+`canWaitlist` на зона е `true` само когато `total > 0`, `free = 0` и потребителят няма `Pending`/`Confirmed` резервация за деня (във всяка зона).
 
 **Резервации**
 | Метод | Път | Достъп |
