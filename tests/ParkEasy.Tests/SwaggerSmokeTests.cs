@@ -27,7 +27,8 @@ public class SwaggerSmokeTests(ApiFactory factory)
     [InlineData("/api/auth/refresh")]
     [InlineData("/api/auth/logout")]
     [InlineData("/api/auth/me")]
-    [InlineData("/api/admin/ping")]
+    [InlineData("/api/zones")]
+    [InlineData("/api/zones/{id}")]
     [InlineData("/health")]
     public async Task SwaggerDocument_ListsPath(string path)
     {
@@ -49,7 +50,7 @@ public class SwaggerSmokeTests(ApiFactory factory)
 
     [Theory]
     [InlineData("/api/auth/me", true)]
-    [InlineData("/api/admin/ping", true)]
+    [InlineData("/api/zones", true)]
     [InlineData("/api/auth/login", false)]
     public async Task SwaggerDocument_SecurityRequirementOnlyOnProtectedOperations(string path, bool expected)
     {

@@ -19,6 +19,15 @@ public static class ApiErrors
             ContentTypes = { "application/problem+json" },
         };
 
+    public static ObjectResult NotFound(string detail = "Resource not found.") =>
+        Result(StatusCodes.Status404NotFound, "Not found", "not_found", detail);
+
+    public static ObjectResult DuplicateName() =>
+        Result(StatusCodes.Status409Conflict, "Name already in use", "duplicate_name");
+
+    public static ObjectResult HasFutureReservations() =>
+        Result(StatusCodes.Status409Conflict, "Active future reservations exist", "has_future_reservations");
+
     public static ObjectResult EmailTaken() =>
         Result(StatusCodes.Status409Conflict, "Email already registered", "email_taken");
 

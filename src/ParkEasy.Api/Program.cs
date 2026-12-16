@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using ParkEasy.Api.Common;
 using ParkEasy.Api.Data;
 using ParkEasy.Api.Features.Auth;
+using ParkEasy.Api.Features.Zones;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +50,8 @@ builder.Services.Configure<RefreshOptions>(builder.Configuration.GetSection(Refr
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<OfficeClock>();
+builder.Services.AddScoped<ZoneService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

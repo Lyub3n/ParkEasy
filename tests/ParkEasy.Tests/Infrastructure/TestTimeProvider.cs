@@ -14,6 +14,14 @@ public class TestTimeProvider : TimeProvider
         }
     }
 
+    public void SetUtcNow(DateTimeOffset value)
+    {
+        lock (_gate)
+        {
+            _now = value;
+        }
+    }
+
     public void Advance(TimeSpan by)
     {
         lock (_gate)

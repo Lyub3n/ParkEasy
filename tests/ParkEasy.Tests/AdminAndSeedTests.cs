@@ -27,7 +27,10 @@ public class AdminAndSeedTests(ApiFactory factory)
 
     private static HttpRequestMessage Ping(string? token)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/admin/ping");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/zones")
+        {
+            Content = JsonContent.Create(new { name = $"Role-{Guid.NewGuid():N}" }),
+        };
         if (token is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -36,7 +39,7 @@ public class AdminAndSeedTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task AdminPing_WithoutToken_Returns401()
+    public async Task ZoneWrite_WithoutToken_Returns401()
     {
         using var client = factory.CreateClient();
 
@@ -47,7 +50,7 @@ public class AdminAndSeedTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task AdminPing_WithEmployeeToken_Returns403()
+    public async Task ZoneWrite_WithEmployeeToken_Returns403()
     {
         using var client = factory.CreateClient();
         var register = await client.PostAsJsonAsync("/api/auth/register",
@@ -61,7 +64,7 @@ public class AdminAndSeedTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task AdminPing_WithSeededAdminToken_Returns200()
+    public async Task AdminZoneWrite_WithSeededAdminToken_Returns201()
     {
         using var client = factory.CreateClient();
         var login = await client.PostAsJsonAsync("/api/auth/login",
@@ -70,7 +73,7 @@ public class AdminAndSeedTests(ApiFactory factory)
 
         var response = await client.SendAsync(Ping(await AccessTokenAsync(login)));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]
