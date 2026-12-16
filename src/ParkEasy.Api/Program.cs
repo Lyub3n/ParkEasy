@@ -144,6 +144,7 @@ if (app.Environment.IsDevelopment())
         app.Configuration,
         sp.GetRequiredService<TimeProvider>(),
         app.Logger);
+    await DemoSeeder.SeedAsync(db, app.Logger);
 }
 
 if (app.Environment.IsDevelopment())

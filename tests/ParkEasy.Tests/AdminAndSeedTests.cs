@@ -77,6 +77,30 @@ public class AdminAndSeedTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task DemoSeed_OnEmptyDatabase_CreatesThreeZones_OneWithTwoSpots_AndIsIdempotent()
+    {
+        var cs = new Npgsql.NpgsqlConnectionStringBuilder(factory.ConnectionString) { Database = $"demo_{Guid.NewGuid():N}" };
+        using var fresh = factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("ConnectionStrings:Default", cs.ConnectionString);
+            b.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = cs.ConnectionString,
+            }));
+        });
+        using var client = fresh.CreateClient();
+        await using var scope = fresh.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(3, await db.Zones.CountAsync());
+        var spotCounts = await db.Spots.GroupBy(s => s.ZoneId).Select(g => g.Count()).ToListAsync();
+        Assert.Single(spotCounts, c => c == 2);
+
+        await DemoSeeder.SeedAsync(db, NullLogger.Instance);
+        Assert.Equal(3, await db.Zones.CountAsync());
+    }
+
+    [Fact]
     public async Task Seeding_Twice_LeavesExactlyOneAdmin()
     {
         using var client = factory.CreateClient(); // ensures the host (and first seed) has run
