@@ -104,6 +104,7 @@
 | WAIT-06 | Phase 3 | Pending |
 | WAIT-07 | Phase 3 | Pending |
 | QA-01 | Phase 3 | Pending |
+| QA-02 | Phase 3 | Pending |
 | RES-01 | Phase 4 | Pending |
 | RES-02 | Phase 4 | Pending |
 | RES-06 | Phase 5 | Pending |
@@ -112,7 +113,6 @@
 | DASH-02 | Phase 5 | Pending |
 | DASH-03 | Phase 5 | Pending |
 | QA-05 | Phase 5 | Pending |
-| QA-02 | Phase 6 | Pending |
 | QA-04 | Phase 6 | Pending |
 
 **Coverage:**
