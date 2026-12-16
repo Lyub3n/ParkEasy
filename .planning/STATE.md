@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Backend — бизнес логика и тестове
-status: Phase 3 in progress — plan 03-02 complete (2 of 5)
-stopped_at: Completed 03-02-PLAN.md
+status: Phase 3 in progress — plan 03-03 complete (3 of 5)
+stopped_at: Completed 03-03-PLAN.md
 last_updated: "2026-12-17T02:30:00.000Z"
 last_activity: 2026-12-17
-last_activity_desc: Plan 03-02 complete (availability, reservations, concurrency tests; 82 tests pass)
+last_activity_desc: Plan 03-03 complete (waitlist offers, accept/decline, ProcessWaitingAsync; 93 tests pass)
 state_head: 2e6b013fd67919c0b669365935d3b6a31bd4f6af
 progress:
   total_phases: 6
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 ## Current Position
 
 Phase: 03 (Backend — бизнес логика) — IN PROGRESS
-Plan: 2 of 5 complete
-Status: 03-02 done; next 03-03 (waitlist)
-Last activity: 2026-12-17 — Plan 03-02 complete
+Plan: 3 of 5 complete
+Status: 03-03 done; next 03-04 (dashboard)
+Last activity: 2026-12-17 — Plan 03-03 complete
 
 Progress: [███░░░░░░░] 33% (2 of 6 phases)
 
@@ -47,6 +47,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 
 - Phase 1: PostgreSQL host port is 5433 (5432 is used by another project's container); API user-secrets use Port=5433.
 - Roadmap: 6 phases fixed by user from assignment.md. RES-01/RES-02 owned by Phase 4 (UI; availability endpoint built in Phase 3 as part of reservation logic); RES-06 and WAIT-08 owned by Phase 5 (UI plus supporting endpoints); QA-05 in Phase 5; QA-03 in Phase 2.
+- Phase 3 (03-03): Offer expiry = min(now+OfferTtl, end of reserved office day); join runs ProcessWaitingAsync to close the join-vs-cancel race.
 - Phase 2: Admin seeding (like migrations) runs in Development only; non-Development seeding deferred to the deployment phase. AdminPing endpoint is temporary (removed in Phase 3).
 
 ### Pending Todos
@@ -61,5 +62,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-17
-Stopped at: Completed 03-02-PLAN.md
+Stopped at: Completed 03-03-PLAN.md
 Resume file: None

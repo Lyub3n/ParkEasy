@@ -79,7 +79,7 @@ Plans:
 - [x] 03-02-PLAN.md — Наличност, резервации (създаване, отказ, история), тестове за конфликт и паралелни заявки
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 03-03-PLAN.md — Чакащ списък: записване, оферти (FIFO), accept/decline, ProcessWaitingAsync, spec 4.7 и API документация
+- [x] 03-03-PLAN.md — Чакащ списък: записване, оферти (FIFO), accept/decline, ProcessWaitingAsync, spec 4.7 и API документация
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 03-04-PLAN.md — Админ дашборд (заетост, топ потребители, обобщение) и админ списък с резервации
@@ -129,7 +129,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Дизайн | 5/5 | Complete | 2026-12-16 |
 | 2. Backend — данни и аутентикация | 4/4 | Complete | 2026-12-17 |
-| 3. Backend — бизнес логика и тестове | 2/5 | In progress | - |
+| 3. Backend — бизнес логика и тестове | 3/5 | In progress | - |
 | 4. Frontend — скелет и основни екрани | 0/0 | Not started | - |
 | 5. Frontend — резервации и админ част | 0/0 | Not started | - |
 | 6. Тестване, документация, демо | 0/0 | Not started | - |
