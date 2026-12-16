@@ -42,7 +42,20 @@ Plans:
   3. При вход access токенът се връща в тялото, а refresh токенът е в httpOnly cookie (SameSite=Strict, Path=/api/auth)
   4. Извикване на refresh с cookie връща нов access токен и ротира refresh токена; logout отменя refresh токена
   5. Admin endpoint връща 403 за Employee; първият Admin се засява от конфигурация
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md — Entities, DbContext, InitialCreate миграция, Testcontainers инфраструктура
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-02-PLAN.md — Register/login, JWT, refresh cookie, ProblemDetails, rate limiting
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-03-PLAN.md — Refresh с ротация, logout, /me, обновяване на spec/api-endpoints
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-04-PLAN.md — Роли, Admin seed, admin ping, Swagger Bearer, тестова матрица, ръчна проверка на cookie
 
 ### Phase 3: Backend — бизнес логика и тестове
 **Goal**: Зоните, резервациите и чакащият списък работят коректно и конкурентно-безопасно, доказано с тестове
