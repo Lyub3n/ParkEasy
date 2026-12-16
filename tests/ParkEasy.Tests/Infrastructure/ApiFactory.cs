@@ -33,6 +33,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("Jwt:Key", "test-only-signing-key-0123456789-abcdefghijklmnop");
+        builder.UseSetting("Jwt:Issuer", "ParkEasy.Tests");
+        builder.UseSetting("Jwt:Audience", "ParkEasy.Tests.Client");
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
