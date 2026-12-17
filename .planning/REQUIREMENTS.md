@@ -46,9 +46,9 @@
 
 ### Admin Dashboard
 
-- [ ] **DASH-01**: Админът вижда заетост на зоните по дни
-- [ ] **DASH-02**: Админът вижда най-активните потребители
-- [ ] **DASH-03**: Админът вижда прост график за натовареност
+- [x] **DASH-01**: Админът вижда заетост на зоните по дни
+- [x] **DASH-02**: Админът вижда най-активните потребители
+- [x] **DASH-03**: Админът вижда прост график за натовареност
 
 ### Quality & Delivery
 
@@ -56,7 +56,7 @@
 - [x] **QA-02**: Тестове за изтичане на оферти, auth/refresh ротация и дашборд
 - [x] **QA-03**: Swagger/OpenAPI документация на API-то и миграции, създаващи базата от нулата
 - [ ] **QA-04**: README с инструкции за стартиране, бележка за Copilot и демо сценарий
-- [ ] **QA-05**: Frontend unit тестове за auth interceptor, guards и екрана за резервация
+- [x] **QA-05**: Frontend unit тестове за auth interceptor, guards и екрана за резервация
 
 ## v2 Requirements
 
@@ -109,10 +109,10 @@
 | RES-02 | Phase 4 | Complete |
 | RES-06 | Phase 5 | Complete |
 | WAIT-08 | Phase 5 | Complete |
-| DASH-01 | Phase 5 | Pending |
-| DASH-02 | Phase 5 | Pending |
-| DASH-03 | Phase 5 | Pending |
-| QA-05 | Phase 5 | Pending |
+| DASH-01 | Phase 5 | Complete |
+| DASH-02 | Phase 5 | Complete |
+| DASH-03 | Phase 5 | Complete |
+| QA-05 | Phase 5 | Complete |
 | QA-04 | Phase 6 | Pending |
 
 **Coverage:**
