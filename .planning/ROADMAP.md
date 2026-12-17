@@ -125,7 +125,7 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 05-01-PLAN.md — Backend: `view=history` за `GET /api/reservations/mine` + тестове и документация
+- [x] 05-01-PLAN.md — Backend: `view=history` за `GET /api/reservations/mine` + тестове и документация
 - [ ] 05-02-PLAN.md — Резервиране и отказ от плочките, диалози, тестове на екрана за резервация
 - [ ] 05-03-PLAN.md — Чакащ списък и оферти (банер, брояч, polling, изчистване при logout)
 - [ ] 05-04-PLAN.md — Моите резервации (оферти, предстоящи, чакам, история) и навигация с badge
@@ -152,5 +152,5 @@ Plans:
 | 2. Backend — данни и аутентикация | 4/4 | Complete | 2026-12-17 |
 | 3. Backend — бизнес логика и тестове | 5/5 | Complete | 2026-12-17 |
 | 4. Frontend — скелет и основни екрани | 4/4 | Complete | 2026-12-17 |
-| 5. Frontend — резервации и админ част | 0/0 | Not started | - |
+| 5. Frontend — резервации и админ част | 1/6 | In progress | - |
 | 6. Тестване, документация, демо | 0/0 | Not started | - |
