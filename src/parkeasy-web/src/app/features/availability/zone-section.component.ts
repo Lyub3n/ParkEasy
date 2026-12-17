@@ -4,12 +4,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { SpotAvailability, ZoneAvailability } from '../../core/api/availability.models';
 import { Reservation } from '../../core/api/reservations.models';
+import { WaitlistEntry } from '../../core/api/waitlist.models';
+import { MatIconModule } from '@angular/material/icon';
 import { actionsFor } from './spot-actions';
 import { SpotTileComponent } from './spot-tile.component';
 
 @Component({
   selector: 'app-zone-section',
-  imports: [MatButtonModule, MatCardModule, MatProgressBarModule, SpotTileComponent],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, SpotTileComponent],
   styles: `
     :host { display: block; }
     mat-card { padding: 16px; }
@@ -19,6 +21,9 @@ import { SpotTileComponent } from './spot-tile.component';
     .count, .none { font-size: 0.875rem; color: #667085; }
     .muted { margin: 0; font-size: 0.875rem; color: #667085; }
     .full { font-size: 0.875rem; padding: 2px 8px; border-radius: 12px; background: #eceef4; color: #1d2433; }
+    .chip-wait { display: inline-flex; align-items: center; gap: 4px; font-size: 0.875rem; padding: 2px 8px; border-radius: 12px; background: #e0f2f1; color: #00695c; }
+    .chip-wait.offer { background: #fde7a8; color: #7a4b00; }
+    .chip-wait mat-icon { width: 18px; height: 18px; font-size: 18px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   `,
   template: `
@@ -34,6 +39,21 @@ import { SpotTileComponent } from './spot-tile.component';
             }
           } @else {
             <span class="none">Няма места</span>
+          }
+          @if (entry(); as e) {
+            @if (e.status === 'Offered') {
+              <span class="chip-wait offer">
+                <mat-icon aria-hidden="true">schedule</mat-icon>Имате оферта
+              </span>
+            } @else {
+              <span class="chip-wait">
+                <mat-icon aria-hidden="true">hourglass_empty</mat-icon>Чакате
+              </span>
+              <span class="count">Чакате от {{ since(e.createdAt) }}</span>
+              <button mat-button type="button" (click)="leave.emit(e)">Напусни</button>
+            }
+          } @else if (zone().canWaitlist) {
+            <button mat-stroked-button type="button" (click)="join.emit(zone())">Запиши ме</button>
           }
         </header>
         <div class="grid" role="list">
@@ -65,6 +85,22 @@ export class ZoneSectionComponent {
   readonly zone = input.required<ZoneAvailability>();
   readonly reserve = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
   readonly cancel = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
+  readonly join = output<ZoneAvailability>();
+  readonly leave = output<WaitlistEntry>();
+  /** The user's Waiting/Offered waitlist entries for the selected date (D-06). */
+  readonly waitlist = input<readonly WaitlistEntry[]>([]);
+  protected readonly entry = computed(
+    () =>
+      this.waitlist().find((e) => e.zoneId === this.zone().zoneId && (e.status === 'Waiting' || e.status === 'Offered')) ??
+      null,
+  );
+  /** dd.MM.yyyy in Europe/Sofia; never a queue position (D-09). */
+  protected since(createdAt: string): string {
+    const iso = /(Z|[+-]\d{2}:?\d{2})$/.test(createdAt) ? createdAt : createdAt + 'Z';
+    return new Intl.DateTimeFormat('bg-BG', { timeZone: 'Europe/Sofia', day: '2-digit', month: '2-digit', year: 'numeric' })
+      .format(new Date(iso))
+      .replace(/\s?г\.$/, '');
+  }
   /** The user's reservations for the selected date (D-03). */
   readonly mine = input<readonly Reservation[]>([]);
   protected readonly actionsFor = actionsFor;

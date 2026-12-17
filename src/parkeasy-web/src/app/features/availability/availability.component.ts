@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +22,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ReserveDialogComponent, ReserveDialogData } from './reserve-dialog.component';
 import { CancelDialogComponent, CancelDialogData } from './cancel-dialog.component';
 import { reservationForSpot } from './spot-actions';
+import { MyDataStore } from '../../core/state/my-data.store';
+import { WaitlistEntry } from '../../core/api/waitlist.models';
+import { WaitlistDialogComponent, WaitlistDialogData } from './waitlist-dialog.component';
+import { LeaveWaitlistDialogComponent, LeaveWaitlistDialogData } from './leave-waitlist-dialog.component';
 import { ZonesApi } from '../../core/api/zones.api';
 import { formatDate, maxDate, parseDate, todayInOffice } from '../../shared/office-date';
 import { AvailabilityFilters, hasActiveFilters, parseFilters, serializeFilters } from './availability-filters';
@@ -150,7 +154,15 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
         }
       }
       @for (zone of visibleZones(); track zone.zoneId) {
-        <app-zone-section [zone]="zone" [mine]="mine()" (reserve)="openReserve($event)" (cancel)="openCancel($event)" />
+        <app-zone-section
+          [zone]="zone"
+          [mine]="mine()"
+          [waitlist]="waitlistForDate()"
+          (reserve)="openReserve($event)"
+          (cancel)="openCancel($event)"
+          (join)="openJoin($event)"
+          (leave)="openLeave($event)"
+        />
       }
     </div>
   `,
@@ -176,6 +188,55 @@ export class AvailabilityComponent {
   protected readonly zones = toSignal(this.zonesApi.list().pipe(catchError(() => of([]))), { initialValue: [] });
 
   private readonly retry$ = new Subject<void>();
+
+  private readonly store = inject(MyDataStore);
+  /** Waiting/Offered entries for the selected date (D-06). */
+  protected readonly waitlistForDate = computed(() =>
+    this.store.waitlist().filter((e) => e.date === this.filters().date),
+  );
+
+  constructor() {
+    // The waitlist reloads together with availability and mine (D-05).
+    this.retry$
+      .pipe(startWith(undefined), takeUntilDestroyed())
+      .subscribe(() => this.store.refresh());
+  }
+
+  protected openJoin(zone: ZoneAvailability): void {
+    const f = this.filters();
+    this.dialog
+      .open<WaitlistDialogComponent, WaitlistDialogData, boolean>(WaitlistDialogComponent, {
+        data: {
+          zoneId: zone.zoneId,
+          zoneName: zone.zoneName,
+          date: f.date,
+          requireEvCharger: f.ev,
+          requireAccessible: f.accessible,
+          onFailure: () => this.retry(),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.snackBar.open('Записахте се в списъка на чакащите.', undefined, { duration: 5000 });
+          this.retry();
+        }
+      });
+  }
+
+  protected openLeave(entry: WaitlistEntry): void {
+    this.dialog
+      .open<LeaveWaitlistDialogComponent, LeaveWaitlistDialogData, boolean>(LeaveWaitlistDialogComponent, {
+        data: { entryId: entry.id, zoneName: entry.zoneName, date: entry.date, onFailure: () => this.retry() },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.snackBar.open('Напуснахте списъка.', undefined, { duration: 5000 });
+          this.retry();
+        }
+      });
+  }
 
   /**
    * Errors are caught INSIDE the inner pipe so the outer stream never terminates:
