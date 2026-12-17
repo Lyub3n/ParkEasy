@@ -122,19 +122,19 @@ describe('Reservation screen (QA-05)', () => {
       expect(http.match((r) => r.method === 'POST' && r.url === '/api/reservations').length).toBe(1);
     });
 
-    const failures: [string, number, string | null, string][] = [
-      ['409 spot_taken', 409, 'spot_taken', 'Мястото вече е резервирано.'],
-      ['409 user_already_reserved', 409, 'user_already_reserved', 'Вече имате резервация за тази дата.'],
-      ['409 spot_inactive', 409, 'spot_inactive', 'Мястото или зоната не са активни.'],
-      ['409 unknown code', 409, 'something_new', 'Нещо се обърка. Опитайте отново.'],
-      ['400 date_out_of_range', 400, 'date_out_of_range', 'Избраната дата е извън позволения период.'],
-      ['410 offer_expired', 410, 'offer_expired', 'Офертата е изтекла.'],
-      ['404 not_found', 404, 'not_found', 'Не беше намерено.'],
-      ['500', 500, null, 'Възникна проблем със сървъра. Опитайте отново след малко.'],
-      ['network error (0)', 0, null, 'Възникна проблем със сървъра. Опитайте отново след малко.'],
+    const failures: [string, number, string | null, string, boolean][] = [
+      ['409 spot_taken', 409, 'spot_taken', 'Мястото вече е резервирано.', false],
+      ['409 user_already_reserved', 409, 'user_already_reserved', 'Вече имате резервация за тази дата.', false],
+      ['409 spot_inactive', 409, 'spot_inactive', 'Мястото или зоната не са активни.', false],
+      ['409 unknown code', 409, 'something_new', 'Нещо се обърка. Опитайте отново.', true],
+      ['400 date_out_of_range', 400, 'date_out_of_range', 'Избраната дата е извън позволения период.', false],
+      ['410 offer_expired', 410, 'offer_expired', 'Офертата е изтекла.', true],
+      ['404 not_found', 404, 'not_found', 'Не беше намерено.', false],
+      ['500', 500, null, 'Възникна проблем със сървъра. Опитайте отново след малко.', true],
+      ['network error (0)', 0, null, 'Възникна проблем със сървъра. Опитайте отново след малко.', true],
     ];
 
-    for (const [name, status, code, text] of failures) {
+    for (const [name, status, code, text, retryable] of failures) {
       it(`${name}: dialog stays open with "${text}", data reloads, no second POST`, async () => {
         await load([spot('s1', 'free')], []);
         await openReserveDialog();
@@ -152,7 +152,12 @@ describe('Reservation screen (QA-05)', () => {
         expect(document.querySelector('mat-dialog-container')).not.toBeNull();
         expect(avail().length).toBe(1);
         expect(mineReqs().length).toBe(1);
-        expect(dialogButton('Резервирай').disabled).toBeFalse();
+        if (retryable) {
+          expect(dialogButton('Резервирай').disabled).toBeFalse();
+        } else {
+          expect(button(document.querySelector('mat-dialog-container')!, 'Резервирай')).toBeUndefined();
+          expect(dialogButton('Назад').disabled).toBeFalse();
+        }
         expect(http.match((r) => r.method === 'POST').length).toBe(0);
       });
     }

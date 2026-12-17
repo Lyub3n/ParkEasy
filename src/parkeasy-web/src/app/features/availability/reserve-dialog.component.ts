@@ -21,6 +21,16 @@ export function displayDate(iso: string): string {
   return `${d}.${m}.${y}`;
 }
 
+/** Backend codes for which repeating the same reservation can never succeed. */
+const PERMANENT_ERRORS = new Set([
+  'spot_taken',
+  'user_already_reserved',
+  'spot_inactive',
+  'date_out_of_range',
+  'no_matching_spots',
+  'not_found',
+]);
+
 @Component({
   selector: 'app-reserve-dialog',
   imports: [MatButtonModule, MatDialogModule, MatProgressSpinnerModule],
@@ -45,12 +55,14 @@ export function displayDate(iso: string): string {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" [disabled]="pending()" (click)="ref.close(false)">Назад</button>
-      <button mat-flat-button type="button" [disabled]="pending()" (click)="reserve()">
-        @if (pending()) {
-          <mat-spinner diameter="18" />
-        }
-        Резервирай
-      </button>
+      @if (canRetry()) {
+        <button mat-flat-button type="button" [disabled]="pending()" (click)="reserve()">
+          @if (pending()) {
+            <mat-spinner diameter="18" />
+          }
+          Резервирай
+        </button>
+      }
     </mat-dialog-actions>
   `,
 })
@@ -62,6 +74,8 @@ export class ReserveDialogComponent {
   protected readonly shownDate = displayDate(this.data.date);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** False after a failure that retrying cannot fix: only Назад stays visible. */
+  protected readonly canRetry = signal(true);
 
   protected reserve(): void {
     if (this.pending()) {
@@ -73,8 +87,10 @@ export class ReserveDialogComponent {
     this.api.create(this.data.spotId, this.data.date).subscribe({
       next: () => this.ref.close(true),
       error: (err: unknown) => {
+        const { message, code } = translateError(err);
         this.pending.set(false);
-        this.error.set(translateError(err).message);
+        this.error.set(message);
+        this.canRetry.set(!(code && PERMANENT_ERRORS.has(code)));
         this.data.onFailure();
       },
     });
