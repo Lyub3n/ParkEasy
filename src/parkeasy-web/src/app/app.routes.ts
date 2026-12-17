@@ -10,6 +10,12 @@ export const routes: Routes = [
       import('./features/availability/availability.component').then((m) => m.AvailabilityComponent),
   },
   {
+    path: 'my-reservations',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/my-reservations/my-reservations.component').then((m) => m.MyReservationsComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
