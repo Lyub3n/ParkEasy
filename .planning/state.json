@@ -11,33 +11,33 @@
     {
       "number": "2",
       "name": "Backend — данни и аутентикация",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "3",
       "name": "Backend — бизнес логика и тестове",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "4",
       "name": "Frontend — скелет и основни екрани",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "5",
       "name": "Frontend — резервации и админ част",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "6",
       "name": "Тестване, документация, демо",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step (verify)",
-    "reason": "Phase 2 of 6 · 17% · ready to verify"
+    "reason": "Phase 5 of 6 · 83% · ready to verify"
   },
-  "updated_at": "2026-12-16T21:55:41.357Z"
+  "updated_at": "2026-12-17T06:31:01.714Z"
 }
