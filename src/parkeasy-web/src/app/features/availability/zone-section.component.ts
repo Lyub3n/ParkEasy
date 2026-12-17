@@ -1,12 +1,13 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ZoneAvailability } from '../../core/api/availability.models';
+import { SpotAvailability, ZoneAvailability } from '../../core/api/availability.models';
 import { SpotTileComponent } from './spot-tile.component';
 
 @Component({
   selector: 'app-zone-section',
-  imports: [MatCardModule, MatProgressBarModule, SpotTileComponent],
+  imports: [MatButtonModule, MatCardModule, MatProgressBarModule, SpotTileComponent],
   styles: `
     :host { display: block; }
     mat-card { padding: 16px; }
@@ -34,7 +35,11 @@ import { SpotTileComponent } from './spot-tile.component';
         </header>
         <div class="grid" role="list">
           @for (spot of zone().spots; track spot.id) {
-            <app-spot-tile [spot]="spot" />
+            <app-spot-tile [spot]="spot">
+              @if (spot.state === 'free') {
+                <button mat-flat-button type="button" (click)="reserve.emit({ spot, zone: zone() })">Резервирай</button>
+              }
+            </app-spot-tile>
           }
         </div>
       </section>
@@ -43,6 +48,7 @@ import { SpotTileComponent } from './spot-tile.component';
 })
 export class ZoneSectionComponent {
   readonly zone = input.required<ZoneAvailability>();
+  readonly reserve = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
   protected readonly occupancy = computed(() => {
     const z = this.zone();
     return z.total > 0 ? ((z.total - z.free) / z.total) * 100 : 0;

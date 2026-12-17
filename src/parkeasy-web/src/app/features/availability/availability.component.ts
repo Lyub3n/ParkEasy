@@ -14,7 +14,12 @@ import { catchError, scan, startWith } from 'rxjs/operators';
 import { translateError } from '../../core/api/error-messages';
 import { MatButtonModule } from '@angular/material/button';
 import { AvailabilityApi } from '../../core/api/availability.api';
-import { Availability } from '../../core/api/availability.models';
+import { Availability, SpotAvailability, ZoneAvailability } from '../../core/api/availability.models';
+import { Reservation } from '../../core/api/reservations.models';
+import { ReservationsApi } from '../../core/api/reservations.api';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ReserveDialogComponent, ReserveDialogData } from './reserve-dialog.component';
 import { ZonesApi } from '../../core/api/zones.api';
 import { formatDate, maxDate, parseDate, todayInOffice } from '../../shared/office-date';
 import { AvailabilityFilters, hasActiveFilters, parseFilters, serializeFilters } from './availability-filters';
@@ -143,13 +148,16 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
         }
       }
       @for (zone of visibleZones(); track zone.zoneId) {
-        <app-zone-section [zone]="zone" />
+        <app-zone-section [zone]="zone" (reserve)="openReserve($event)" />
       }
     </div>
   `,
 })
 export class AvailabilityComponent {
   private readonly api = inject(AvailabilityApi);
+  private readonly reservationsApi = inject(ReservationsApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly zonesApi = inject(ZonesApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -202,6 +210,46 @@ export class AvailabilityComponent {
   protected readonly firstLoad = computed(() => this.view().pending && !this.view().data);
   protected readonly active = computed(() => hasActiveFilters(this.filters()));
   protected readonly retry = (): void => this.retry$.next();
+
+  /**
+   * The user's reservations for the selected date (D-03). Errors are caught inside
+   * the inner pipe so the stream survives; a failed lookup just yields no reservations.
+   */
+  protected readonly mine = toSignal(
+    combineLatest([
+      this.route.queryParamMap.pipe(map((p) => parseFilters(p, todayInOffice()).date)),
+      this.retry$.pipe(startWith(undefined)),
+    ]).pipe(
+      switchMap(([date]) =>
+        this.reservationsApi.mine({ from: date, to: date }).pipe(
+          map((r) => r.items),
+          catchError(() => of<Reservation[]>([])),
+        ),
+      ),
+    ),
+    { initialValue: [] as Reservation[] },
+  );
+
+  protected openReserve(e: { spot: SpotAvailability; zone: ZoneAvailability }): void {
+    const date = this.filters().date;
+    this.dialog
+      .open<ReserveDialogComponent, ReserveDialogData, boolean>(ReserveDialogComponent, {
+        data: {
+          spotId: e.spot.id,
+          spotLabel: e.spot.label,
+          zoneName: e.zone.zoneName,
+          date,
+          onFailure: () => this.retry(),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.snackBar.open('Мястото е резервирано.', undefined, { duration: 5000 });
+          this.retry();
+        }
+      });
+  }
 
   protected clearFilters(): void {
     this.update({ zoneId: null, ev: false, accessible: false }, false);

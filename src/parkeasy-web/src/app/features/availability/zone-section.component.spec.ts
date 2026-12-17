@@ -43,6 +43,6 @@ describe('ZoneSectionComponent', () => {
     );
     expect(el.textContent).not.toContain('Пълна');
     expect(el.querySelector('[role="listitem"]')?.getAttribute('aria-label')).toBe('Място 12, свободно, зарядна');
-    expect(el.querySelector('button')).toBeNull();
+    expect(el.querySelector('button')?.textContent).toContain('Резервирай'); // Phase 5: free tiles carry the reserve action
   });
 });
