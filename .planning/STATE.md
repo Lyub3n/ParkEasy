@@ -49,7 +49,8 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - Roadmap: 6 phases fixed by user from assignment.md. RES-01/RES-02 owned by Phase 4 (UI; availability endpoint built in Phase 3 as part of reservation logic); RES-06 and WAIT-08 owned by Phase 5 (UI plus supporting endpoints); QA-05 in Phase 5; QA-03 in Phase 2.
 - Phase 3 (03-03): Offer expiry = min(now+OfferTtl, end of reserved office day); join runs ProcessWaitingAsync to close the join-vs-cancel race.
 - Phase 3 (03-05): Offer expiry runs lazily at every competing entry point plus a config-disableable worker (Waitlist:Worker:Enabled / IntervalSeconds); Confirmed (create/accept) closes the user's other Waiting/Offered entries as Superseded in the same transaction.
-- Phase 2: Admin seeding (like migrations) runs in Development only; non-Development seeding deferred to the deployment phase. AdminPing endpoint is temporary (removed in Phase 3).
+- Phase 5 (05-02): Reserve/cancel dialogs call the API themselves and take an onFailure callback; the page reloads availability and mine after every success or failure, and the POST/DELETE is never retried.
+ (like migrations) runs in Development only; non-Development seeding deferred to the deployment phase. AdminPing endpoint is temporary (removed in Phase 3).
 
 ### Pending Todos
 
@@ -63,5 +64,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-17T00:38:34.331Z
-Stopped at: Completed 05-01-PLAN.md
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
