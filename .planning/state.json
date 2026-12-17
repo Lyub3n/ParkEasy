@@ -31,13 +31,13 @@
     {
       "number": "6",
       "name": "Тестване, документация, демо",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 5 of 6 · 83% · ready to verify"
+    "command": "/gsd-complete-milestone",
+    "label": "Complete the milestone",
+    "reason": "Phase 6 of 6 · 100% · verified"
   },
-  "updated_at": "2026-12-17T06:31:01.714Z"
+  "updated_at": "2026-12-17T08:30:00.000Z"
 }

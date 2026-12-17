@@ -55,7 +55,7 @@
 - [x] **QA-01**: Тестове за резервация, конфликт и опашка (unit + интеграционни с Testcontainers PostgreSQL), включително потребител в две зони с едновременен отказ и в двете
 - [x] **QA-02**: Тестове за изтичане на оферти, auth/refresh ротация и дашборд
 - [x] **QA-03**: Swagger/OpenAPI документация на API-то и миграции, създаващи базата от нулата
-- [ ] **QA-04**: README с инструкции за стартиране, бележка за Copilot и демо сценарий
+- [x] **QA-04**: README с инструкции за стартиране, бележка за Copilot и демо сценарий
 - [x] **QA-05**: Frontend unit тестове за auth interceptor, guards и екрана за резервация
 
 ## v2 Requirements
@@ -113,7 +113,7 @@
 | DASH-02 | Phase 5 | Complete |
 | DASH-03 | Phase 5 | Complete |
 | QA-05 | Phase 5 | Complete |
-| QA-04 | Phase 6 | Pending |
+| QA-04 | Phase 6 | Complete |
 
 **Coverage:**
 - v1 requirements: 32 total

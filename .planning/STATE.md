@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 05
-current_phase_name: Frontend — резервации и админ част
-status: verifying
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-12-17T06:31:08.650Z"
+current_phase: 06
+current_phase_name: Тестване, документация, демо
+status: Phase 6 complete (3/3 plans), verification passed
+stopped_at: Phase 6 complete; all 6 phases done
+last_updated: "2026-12-17T08:30:00.000Z"
 last_activity: 2026-12-17
-last_activity_desc: Phase 5 UAT 6/6 passed; phase marked complete
-state_head: 262a6eed16358e4903a2bfd41795022234d74439
+last_activity_desc: Phase 6 verified; QA-04 complete
+state_head: dc08b63000a80502989b46dbb9b0d6ebc48561fa
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 27
-  completed_plans: 25
-  percent: 83
+  completed_plans: 27
+  percent: 100
 ---
 
 # Project State
@@ -23,21 +23,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-16)
 
 **Core value:** Никога две активни резервации за едно място в един ден, дори при едновременни заявки; освободеното място се предлага справедливо на първия в чакащия списък.
-**Current focus:** Phase 5: Frontend — резервации и админ част
+**Current focus:** Phase 6: Тестване, документация, демо — COMPLETE
 
 ## Current Position
 
-Phase: 05 (Frontend — резервации и админ част) — COMPLETE
-Plan: 6 of 6 executed
-Status: Phase complete — ready for verification
-Last activity: 2026-12-17 — Phase 5 UAT passed
+Phase: 06 (Тестване, документация, демо) — COMPLETE
+Plan: 3 of 3 executed
+Status: Phase 6 complete; verification passed (06-VERIFICATION.md); QA-04 done
+Last activity: 2026-12-17 — Phase 6 verified
 
-Progress: [████████░░] 83% (5 of 6 phases complete)
+Progress: [██████████] 100% (6 of 6 phases complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 24 (Phases 1-5)
+- Total plans completed: 27 (Phases 1-6)
 
 **Per-Plan Metrics:**
 

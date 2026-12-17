@@ -10,27 +10,29 @@ key-files:
   created: [docs/e2e-checklist.md]
   modified: [README.md]
 decisions: []
-status: partial
+status: complete
 actuals:
   tokens: 9000
-  tasks: 3
-  commits: 2
+  tasks: 4
+  commits: 5
 plan_head_before: 3434bca
-plan_head_after: 28eec3d
+plan_head_after: dc08b63
 ---
 
 # Phase 6 Plan 03: README and E2E checklist Summary
 
-Bulgarian README (quick start, ports, seeds, tests, troubleshooting, fresh-DB warning, Copilot placeholder, 15-20 min demo scenario) and a blank manual E2E checklist. **Status: Tasks 1-3 done; Task 4 (human checkpoint) is pending the user.**
+Bulgarian README (quick start from the repo root, ports, seeds, tests, troubleshooting, fresh-DB warning, Copilot note, 15-20 min demo scenario) and the manual E2E checklist, completed by the user. **Status: all 4 tasks done.**
 
-## Task 4 pending (user)
+## Task 4 (user) — done
 
-The user must run the demo on a fresh database following the README, fill Result/Date and Tester in `docs/e2e-checklist.md`, and paste their own text into the `COPILOT-NOTE-PLACEHOLDER` block. The agent marked no checklist cells.
+The user ran the demo on a fresh database following the README, filled Result/Date/Tester in `docs/e2e-checklist.md` (all 8 steps: Мина, 17.12.2026) and replaced the Copilot placeholder with their own text. The agent did not edit those cells or text.
 
 ## Commits
 
 - a28f576 docs(06-03): Bulgarian README quick start path (Task 1)
 - 28eec3d docs(06-03): complete README sections, demo scenario and blank E2E checklist (Task 2)
+- 49e547b docs(06-03): README runnable from repo root; waitlist source for Expired/Declined demo rows
+- dc08b63 docs(06-03): user-completed E2E checklist, Copilot note and README wording
 - Task 3 changed no files (all checks passed), so it has no commit.
 
 ## Verification (direct commands, no scripts added)
