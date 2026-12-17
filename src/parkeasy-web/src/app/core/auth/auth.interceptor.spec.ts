@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -82,10 +82,14 @@ describe('authInterceptor', () => {
 
   it('401 from auth endpoints does not trigger refresh', () => {
     for (const url of ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout']) {
-      http.post(url, {}).subscribe({ error: () => undefined });
+      let status: number | undefined;
+      http.post(url, {}).subscribe({ error: (e: HttpErrorResponse) => (status = e.status) });
       mock.expectOne(url).flush(null, unauthorized());
+      expect(status).withContext(url).toBe(401);
+      // no additional refresh request was issued
+      mock.expectNone('/api/auth/refresh');
     }
-    mock.expectNone('/api/auth/refresh');
+    mock.verify();
   });
 
   it('refresh_conflict waits ~300 ms and refreshes once more', () => {
