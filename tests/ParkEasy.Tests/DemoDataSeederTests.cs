@@ -1,6 +1,12 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging.Abstractions;
+using ParkEasy.Api.Common;
+using ParkEasy.Api.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -72,6 +78,144 @@ public class DemoDataSeederTests(ApiFactory factory)
             new { email = "anna.demo@example.com", password = DemoPassword });
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    private static IConfiguration DemoConfig(bool enabled) => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Seed:Demo:Enabled"] = enabled ? "true" : "false",
+            ["Seed:Demo:Password"] = DemoPassword,
+        }).Build();
+
+    private static async Task SeedAgainAsync(IServiceProvider sp, AppDbContext db) =>
+        await DemoDataSeeder.SeedAsync(db, sp.GetRequiredService<IPasswordHasher<User>>(), DemoConfig(true),
+            TimeProvider.System, NullLogger.Instance);
+
+    [Fact]
+    public async Task Enabled_SeedsEightExampleEmployees_NoAdmins()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var demo = await db.Users.Where(u => u.Email.EndsWith(".demo@example.com")).ToListAsync();
+
+        Assert.Equal(8, demo.Count);
+        Assert.All(demo, u => Assert.Equal(UserRole.Employee, u.Role));
+    }
+
+    [Fact]
+    public async Task Enabled_SeedsHistoryAndUpcoming_WithMixedStatuses()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var today = host.Services.GetRequiredService<OfficeClock>().Today;
+
+        var all = await db.Reservations.ToListAsync();
+
+        Assert.True(all.Select(r => r.Status).Distinct().Count() >= 3);
+        Assert.Contains(all, r => r.Date > today);
+        Assert.Contains(all, r => r.Date < today && r.Date >= today.AddDays(-30));
+        Assert.DoesNotContain(all, r => r.Date < today.AddDays(-30));
+    }
+
+    [Fact]
+    public async Task Enabled_RespectsUniqueActiveInvariants()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var active = await db.Reservations
+            .Where(r => r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed).ToListAsync();
+
+        Assert.NotEmpty(active);
+        Assert.Equal(active.Count, active.Select(r => (r.UserId, r.Date)).Distinct().Count());
+        Assert.Equal(active.Count, active.Select(r => (r.SpotId, r.Date)).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Enabled_LeavesZoneCFree_OnAndAfterOfficeToday()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var today = host.Services.GetRequiredService<OfficeClock>().Today;
+        var zoneC = await db.Zones.SingleAsync(z => z.Name == "Zone C");
+
+        var zoneCSpots = await db.Spots.Where(s => s.ZoneId == zoneC.Id).Select(s => s.Id).ToListAsync();
+
+        Assert.False(await db.Reservations.AnyAsync(r => zoneCSpots.Contains(r.SpotId) && r.Date >= today));
+        Assert.False(await db.WaitlistEntries.AnyAsync());
+    }
+
+    [Fact]
+    public async Task SecondRun_AddsNothing()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var users = await db.Users.CountAsync();
+        var reservations = await db.Reservations.CountAsync();
+        Assert.True(reservations > 0);
+
+        await SeedAgainAsync(scope.ServiceProvider, db);
+
+        Assert.Equal(users, await db.Users.CountAsync());
+        Assert.Equal(reservations, await db.Reservations.CountAsync());
+    }
+
+    [Fact]
+    public async Task PreExistingReservation_SkipsReservationSeeding()
+    {
+        using var host = CreateFreshHost(false, "");
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var today = host.Services.GetRequiredService<OfficeClock>().Today;
+        var owner = new User
+        {
+            Id = Guid.NewGuid(), Email = $"owner-{Guid.NewGuid():N}@example.com", FullName = "Owner",
+            Role = UserRole.Employee, PasswordHash = "x", CreatedAt = DateTime.UtcNow,
+        };
+        db.Users.Add(owner);
+        db.Reservations.Add(new Reservation
+        {
+            Id = Guid.NewGuid(), SpotId = (await db.Spots.FirstAsync()).Id, UserId = owner.Id,
+            Date = today.AddDays(1), Status = ReservationStatus.Confirmed, Source = ReservationSource.Direct,
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        await SeedAgainAsync(scope.ServiceProvider, db);
+
+        Assert.Equal(1, await db.Reservations.CountAsync());
+    }
+
+    [Fact]
+    public async Task AdminDashboardSummary_ShowsSeededReservations()
+    {
+        using var host = CreateFreshHost(true, DemoPassword);
+        using var client = host.CreateClient();
+        var today = host.Services.GetRequiredService<OfficeClock>().Today;
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = ApiFactory.SeedAdminEmail, password = ApiFactory.SeedAdminPassword });
+        using var loginJson = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", loginJson.RootElement.GetProperty("accessToken").GetString());
+
+        var response = await client.GetAsync(
+            $"/api/admin/dashboard/summary?from={today.AddDays(-30):yyyy-MM-dd}&to={today.AddDays(7):yyyy-MM-dd}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(json.RootElement.GetProperty("totalReservations").GetInt32() > 0);
     }
 
     [Fact]
