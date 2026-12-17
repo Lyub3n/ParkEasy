@@ -190,7 +190,9 @@ public static class DemoDataSeeder
                     UserId = users[u].Id,
                     Date = date,
                     Status = status,
-                    Source = ReservationSource.Direct,
+                    Source = status is ReservationStatus.Expired or ReservationStatus.Declined
+                        ? ReservationSource.Waitlist
+                        : ReservationSource.Direct,
                     CreatedAt = created,
                     UpdatedAt = created,
                 });

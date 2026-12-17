@@ -120,6 +120,13 @@ public class DemoDataSeederTests(ApiFactory factory)
         Assert.Contains(all, r => r.Date > today);
         Assert.Contains(all, r => r.Date < today && r.Date >= today.AddDays(-30));
         Assert.DoesNotContain(all, r => r.Date < today.AddDays(-30));
+        Assert.Contains(all, r => r.Status is ReservationStatus.Expired or ReservationStatus.Declined);
+        Assert.All(
+            all.Where(r => r.Status is ReservationStatus.Expired or ReservationStatus.Declined),
+            r => Assert.Equal(ReservationSource.Waitlist, r.Source));
+        Assert.All(
+            all.Where(r => r.Status is not (ReservationStatus.Expired or ReservationStatus.Declined)),
+            r => Assert.Equal(ReservationSource.Direct, r.Source));
     }
 
     [Fact]
