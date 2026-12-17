@@ -10,7 +10,7 @@ ParkEasy се изгражда за 5 дни от един разработчи�
 - [x] **Phase 2: Backend — данни и аутентикация** - EF Core модели, миграции, DbContext, JWT с refresh cookie, роли
 - [x] **Phase 3: Backend — бизнес логика и тестове** - Зони/места, резервации, чакащ списък, валидации, всички API endpoint-и, unit/интеграционни тестове (вкл. изтичане/auth/дашборд)
 - [x] **Phase 4: Frontend — скелет и основни екрани** - Angular, routing, auth interceptor, логин/регистрация, зони/места
-- [ ] **Phase 5: Frontend — резервации и админ част** (executed 6/6, UAT pending) - Резервации, оферти/чакащ списък, история, админ дашборд, админ UI за зони/места (само frontend)
+- [x] **Phase 5: Frontend — резервации и админ част** (completed 2026-12-17, UAT 6/6 passed) - Резервации, оферти/чакащ списък, история, админ дашборд, админ UI за зони/места (само frontend)
 - [ ] **Phase 6: Тестване, документация, демо** - Ръчно/E2E тестване, README, бележка за Copilot, демо
 
 ## Phase Details
@@ -152,5 +152,5 @@ Plans:
 | 2. Backend — данни и аутентикация | 4/4 | Complete | 2026-12-17 |
 | 3. Backend — бизнес логика и тестове | 5/5 | Complete | 2026-12-17 |
 | 4. Frontend — скелет и основни екрани | 4/4 | Complete | 2026-12-17 |
-| 5. Frontend — резервации и админ част | 6/6 | Executed, UAT pending (verification: human_needed) | - |
+| 5. Frontend — резервации и админ част | 6/6 | Complete | 2026-12-17 |
 | 6. Тестване, документация, демо | 0/0 | Not started | - |

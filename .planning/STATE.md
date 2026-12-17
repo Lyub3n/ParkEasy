@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Frontend — резервации и админ част
-status: Phase 5 executed (6/6 plans), UAT pending, verification human_needed
-stopped_at: Phase 5 review findings fixed; awaiting UAT
+status: Phase 5 complete (6/6 plans), UAT 6/6 passed
+stopped_at: Phase 5 complete; Phase 6 not started
 last_activity: 2026-12-17
-last_activity_desc: Phase 5 executed; 5 review findings fixed; UAT pending
+last_activity_desc: Phase 5 UAT 6/6 passed; phase marked complete
 state_head: 77be9792dd1b2da42a9b4132459d4a22c1e6c183
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 24
   completed_plans: 24
-  percent: 67
+  percent: 83
 ---
 
 # Project State
@@ -26,12 +26,12 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 
 ## Current Position
 
-Phase: 05 (Frontend — резервации и админ част) — EXECUTED, UAT pending
+Phase: 05 (Frontend — резервации и админ част) — COMPLETE
 Plan: 6 of 6 executed
-Status: Phase 5 executed; verification human_needed; not yet complete (UAT pending)
-Last activity: 2026-12-17 — Phase 5 review findings fixed
+Status: Phase 5 complete; UAT 6/6 passed (05-UAT.md); Phase 6 not started
+Last activity: 2026-12-17 — Phase 5 UAT passed
 
-Progress: [███████░░░] 67% (4 of 6 phases complete; Phase 5 executed, UAT pending)
+Progress: [████████░░] 83% (5 of 6 phases complete)
 
 ## Performance Metrics
 
@@ -67,5 +67,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-12-17T01:40:00.000Z
-Stopped at: Phase 5 executed (6/6); review findings fixed; UAT pending
+Stopped at: Phase 5 complete (UAT 6/6 passed); Phase 6 not started
 Resume file: None

@@ -1,8 +1,9 @@
 ---
 phase: 05-frontend-rezervatsii-i-admin-chast
 verified: 2026-12-17T03:50:00Z
-status: human_needed
+status: passed
 score: 6/6 must-haves verified
+uat: 05-UAT.md (6/6 human checks passed 2026-12-17)
 covered_files:
   - ".planning/phases/05-frontend-rezervatsii-i-admin-chast/05-01-PLAN.md"
   - ".planning/phases/05-frontend-rezervatsii-i-admin-chast/05-01-SUMMARY.md"
@@ -48,7 +49,7 @@ human_verification:
 
 **Phase Goal:** Служителите управляват резервациите и опашката си от UI, а админът следи натовареността
 **Verified:** 2026-12-17
-**Status:** human_needed
+**Status:** passed (human checks completed, see 05-UAT.md)
 **Re-verification:** No — initial verification
 
 ## Goal Achievement
