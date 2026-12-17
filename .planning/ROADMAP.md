@@ -9,7 +9,7 @@ ParkEasy се изгражда за 5 дни от един разработчи�
 - [x] **Phase 1: Дизайн** - ER диаграма, endpoint-и, скици, скелет на двата проекта и PostgreSQL (docker-compose)
 - [x] **Phase 2: Backend — данни и аутентикация** - EF Core модели, миграции, DbContext, JWT с refresh cookie, роли
 - [x] **Phase 3: Backend — бизнес логика и тестове** - Зони/места, резервации, чакащ списък, валидации, всички API endpoint-и, unit/интеграционни тестове (вкл. изтичане/auth/дашборд)
-- [ ] **Phase 4: Frontend — скелет и основни екрани** - Angular, routing, auth interceptor, логин/регистрация, зони/места
+- [x] **Phase 4: Frontend — скелет и основни екрани** - Angular, routing, auth interceptor, логин/регистрация, зони/места
 - [ ] **Phase 5: Frontend — резервации и админ част** - Резервации, оферти/чакащ списък, история, админ дашборд, админ UI за зони/места (само frontend)
 - [ ] **Phase 6: Тестване, документация, демо** - Ръчно/E2E тестване, README, бележка за Copilot, демо
 
@@ -100,14 +100,14 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 04-01-PLAN.md — Backend поправка: canWaitlist правило и 409 no_matching_spots (D-31..D-33)
-- [ ] 04-02-PLAN.md — Сесия: AuthService, interceptor с единичен refresh, guards, преводач на грешки + тестове
+- [x] 04-01-PLAN.md — Backend поправка: canWaitlist правило и 409 no_matching_spots (D-31..D-33)
+- [x] 04-02-PLAN.md — Сесия: AuthService, interceptor с единичен refresh, guards, преводач на грешки + тестове
 
 **Wave 2** *(blocked on 04-02)*
-- [ ] 04-03-PLAN.md — Тема indigo/teal, bg locale, shell, екрани за вход и регистрация
+- [x] 04-03-PLAN.md — Тема indigo/teal, bg locale, shell, екрани за вход и регистрация
 
 **Wave 3** *(blocked on 04-01, 04-03)*
-- [ ] 04-04-PLAN.md — Екран наличност: дата, зона, EV/достъпност филтри в URL, плочки, състояния
+- [x] 04-04-PLAN.md — Екран наличност: дата, зона, EV/достъпност филтри в URL, плочки, състояния
 
 **UI hint**: yes
 
@@ -142,6 +142,6 @@ Plans:
 | 1. Дизайн | 5/5 | Complete | 2026-12-16 |
 | 2. Backend — данни и аутентикация | 4/4 | Complete | 2026-12-17 |
 | 3. Backend — бизнес логика и тестове | 5/5 | Complete | 2026-12-17 |
-| 4. Frontend — скелет и основни екрани | 0/0 | Not started | - |
+| 4. Frontend — скелет и основни екрани | 4/4 | Complete | 2026-12-17 |
 | 5. Frontend — резервации и админ част | 0/0 | Not started | - |
 | 6. Тестване, документация, демо | 0/0 | Not started | - |

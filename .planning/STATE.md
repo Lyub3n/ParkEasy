@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 03
-current_phase_name: Backend — бизнес логика и тестове
-status: Phase 3 complete — all 5 plans done
-stopped_at: Phase 4 UI-SPEC approved
-last_updated: "2026-12-16T23:36:38.768Z"
+current_phase: 04
+current_phase_name: Frontend — скелет и основни екрани
+status: Phase 4 complete — all 4 plans done, UAT 9/9 passed
+stopped_at: Phase 4 complete; next Phase 5
+last_updated: "2026-12-17T00:40:00.000Z"
 last_activity: 2026-12-17
-last_activity_desc: Plan 03-05 complete (offer expiry, worker, Superseded, concurrency; 121 tests pass)
+last_activity_desc: Phase 4 UAT passed (9/9); phase closed
 state_head: 72128997d8a55e511646239d2d46fea55b1d823b
 progress:
   total_phases: 6
-  completed_phases: 3
-  total_plans: 14
-  completed_plans: 14
-  percent: 50
+  completed_phases: 4
+  total_plans: 18
+  completed_plans: 18
+  percent: 67
 ---
 
 # Project State
@@ -23,21 +23,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-16)
 
 **Core value:** Никога две активни резервации за едно място в един ден, дори при едновременни заявки; освободеното място се предлага справедливо на първия в чакащия списък.
-**Current focus:** Phase 1: Дизайн
+**Current focus:** Phase 5: Frontend — резервации и админ част
 
 ## Current Position
 
-Phase: 03 (Backend — бизнес логика) — COMPLETE
-Plan: 5 of 5 complete
-Status: Phase 3 done; next Phase 4 (frontend)
-Last activity: 2026-12-17 — Plan 03-05 complete
+Phase: 04 (Frontend — скелет и основни екрани) — COMPLETE
+Plan: 4 of 4 complete
+Status: Phase 4 done (UAT 9/9); next Phase 5
+Last activity: 2026-12-17 — Phase 4 closed
 
-Progress: [█████░░░░░] 50% (3 of 6 phases)
+Progress: [██████░░░░] 67% (4 of 6 phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 18
 
 ## Accumulated Context
 
@@ -62,6 +62,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-16T23:36:37.888Z
-Stopped at: Phase 4 UI-SPEC approved
-Resume file: .planning/phases/04-frontend-skelet-i-osnovni-ekrani/04-UI-SPEC.md
+Last session: 2026-12-17T00:40:00.000Z
+Stopped at: Phase 4 complete; next Phase 5
+Resume file: None
