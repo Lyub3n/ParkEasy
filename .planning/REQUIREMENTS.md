@@ -7,8 +7,8 @@
 
 ### Design & Skeleton
 
-- [ ] **DES-01**: Налични са ER диаграма, списък с API endpoint-и и скици на екраните
-- [ ] **DES-02**: Работещ скелет на backend, frontend и PostgreSQL в docker-compose
+- [x] **DES-01**: Налични са ER диаграма, списък с API endpoint-и и скици на екраните
+- [x] **DES-02**: Работещ скелет на backend, frontend и PostgreSQL в docker-compose
 
 ### Authentication
 
@@ -82,8 +82,8 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DES-01 | Phase 1 | Pending |
-| DES-02 | Phase 1 | Pending |
+| DES-01 | Phase 1 | Complete |
+| DES-02 | Phase 1 | Complete |
 | AUTH-01 | Phase 2 | Complete |
 | AUTH-02 | Phase 2 | Complete |
 | AUTH-03 | Phase 2 | Complete |
