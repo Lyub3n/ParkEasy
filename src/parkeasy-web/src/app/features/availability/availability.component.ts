@@ -9,8 +9,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map, of, switchMap } from 'rxjs';
+import { Subject, combineLatest, map, of, switchMap } from 'rxjs';
 import { catchError, startWith } from 'rxjs/operators';
+import { translateError } from '../../core/api/error-messages';
+import { MatButtonModule } from '@angular/material/button';
 import { AvailabilityApi } from '../../core/api/availability.api';
 import { Availability } from '../../core/api/availability.models';
 import { ZonesApi } from '../../core/api/zones.api';
@@ -21,11 +23,13 @@ import { ZoneSectionComponent } from './zone-section.component';
 interface ViewState {
   pending: boolean;
   data: Availability | null;
+  error: string | null;
 }
 
 @Component({
   selector: 'app-availability',
   imports: [
+    MatButtonModule,
     MatCardModule,
     MatChipsModule,
     MatDatepickerModule,
@@ -42,6 +46,10 @@ interface ViewState {
     .filters mat-form-field { min-width: 200px; }
     .pending { height: 4px; margin-bottom: 16px; }
     .zones { display: flex; flex-direction: column; gap: 24px; }
+    .state { text-align: center; padding: 48px 16px; }
+    .state h2 { font-size: 1.75rem; font-weight: 600; margin: 0 0 8px; }
+    .state.error { border: 1px solid #d32f2f; border-radius: 8px; color: #d32f2f; }
+    .state .detail { color: #667085; font-size: 0.875rem; }
     mat-chip-option.mdc-evolution-chip--selected, mat-chip-option[aria-selected='true'] {
       --mat-chip-elevated-selected-container-color: #009688;
       --mat-chip-selected-label-text-color: #fff;
@@ -103,6 +111,28 @@ interface ViewState {
     </div>
 
     <div class="zones" [attr.aria-busy]="view().pending">
+      @if (firstLoad()) {
+        <p class="state">Зареждане на местата…</p>
+      } @else if (view().error) {
+        <div class="state error" role="alert">
+          <p>Не успяхме да заредим местата. Проверете връзката си и опитайте пак.</p>
+          <p class="detail">{{ view().error }}</p>
+          <button mat-flat-button type="button" (click)="retry()">Опитай пак</button>
+        </div>
+      } @else if (view().data && visibleZones().length === 0) {
+        @if (active()) {
+          <div class="state">
+            <h2>Няма места, отговарящи на филтрите</h2>
+            <p>Променете филтрите или ги изчистете.</p>
+            <button mat-stroked-button type="button" (click)="clearFilters()">Изчисти филтрите</button>
+          </div>
+        } @else {
+          <div class="state">
+            <h2>Няма налични места</h2>
+            <p>Няма активни места за избраната дата. Опитайте с друга дата.</p>
+          </div>
+        }
+      }
       @for (zone of visibleZones(); track zone.zoneId) {
         <app-zone-section [zone]="zone" />
       }
@@ -126,18 +156,35 @@ export class AvailabilityComponent {
   protected readonly dateValue = computed(() => parseDate(this.filters().date));
   protected readonly zones = toSignal(this.zonesApi.list().pipe(catchError(() => of([]))), { initialValue: [] });
 
+  private readonly retry$ = new Subject<void>();
+
+  /**
+   * Errors are caught INSIDE the inner pipe so the outer stream never terminates:
+   * both retry and a filter change fetch again after a failure.
+   */
   protected readonly view = toSignal(
-    this.route.queryParamMap.pipe(
-      map((p) => parseFilters(p, todayInOffice())),
-      switchMap((f) =>
+    combineLatest([
+      this.route.queryParamMap.pipe(map((p) => parseFilters(p, todayInOffice()))),
+      this.retry$.pipe(startWith(undefined)),
+    ]).pipe(
+      switchMap(([f]) =>
         this.api.get({ date: f.date, zoneId: f.zoneId, hasEvCharger: f.ev, isAccessible: f.accessible }).pipe(
-          map((data): ViewState => ({ pending: false, data })),
-          startWith({ pending: true, data: null } as ViewState),
+          map((data): ViewState => ({ pending: false, data, error: null })),
+          catchError((err: unknown) => of<ViewState>({ pending: false, data: null, error: translateError(err).message })),
+          startWith<ViewState>({ pending: true, data: null, error: null }),
         ),
       ),
     ),
-    { initialValue: { pending: true, data: null } as ViewState },
+    { initialValue: { pending: true, data: null, error: null } as ViewState },
   );
+
+  protected readonly firstLoad = computed(() => this.view().pending && !this.view().data);
+  protected readonly active = computed(() => hasActiveFilters(this.filters()));
+  protected readonly retry = (): void => this.retry$.next();
+
+  protected clearFilters(): void {
+    this.update({ zoneId: null, ev: false, accessible: false }, false);
+  }
 
   protected readonly visibleZones = computed(() => {
     const zones = this.view().data?.zones ?? [];
