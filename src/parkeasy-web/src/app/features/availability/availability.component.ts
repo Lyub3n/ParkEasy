@@ -10,7 +10,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, combineLatest, map, of, switchMap } from 'rxjs';
-import { catchError, startWith } from 'rxjs/operators';
+import { catchError, scan, startWith } from 'rxjs/operators';
 import { translateError } from '../../core/api/error-messages';
 import { MatButtonModule } from '@angular/material/button';
 import { AvailabilityApi } from '../../core/api/availability.api';
@@ -23,8 +23,17 @@ import { ZoneSectionComponent } from './zone-section.component';
 interface ViewState {
   pending: boolean;
   data: Availability | null;
+  /** Filters the displayed `data` was fetched with. */
+  fetchedWith: AvailabilityFilters | null;
   error: string | null;
 }
+
+type ViewEvent =
+  | { kind: 'start' }
+  | { kind: 'ok'; data: Availability; fetchedWith: AvailabilityFilters }
+  | { kind: 'err'; message: string };
+
+const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, error: null };
 
 @Component({
   selector: 'app-availability',
@@ -119,7 +128,7 @@ interface ViewState {
           <p class="detail">{{ view().error }}</p>
           <button mat-flat-button type="button" (click)="retry()">Опитай пак</button>
         </div>
-      } @else if (view().data && visibleZones().length === 0) {
+      } @else if (view().data && !view().pending && visibleZones().length === 0) {
         @if (active()) {
           <div class="state">
             <h2>Няма места, отговарящи на филтрите</h2>
@@ -161,6 +170,8 @@ export class AvailabilityComponent {
   /**
    * Errors are caught INSIDE the inner pipe so the outer stream never terminates:
    * both retry and a filter change fetch again after a failure.
+   * While a new request is pending the previous data (and the filters it was
+   * fetched with) stay in state; an error drops the data.
    */
   protected readonly view = toSignal(
     combineLatest([
@@ -169,13 +180,23 @@ export class AvailabilityComponent {
     ]).pipe(
       switchMap(([f]) =>
         this.api.get({ date: f.date, zoneId: f.zoneId, hasEvCharger: f.ev, isAccessible: f.accessible }).pipe(
-          map((data): ViewState => ({ pending: false, data, error: null })),
-          catchError((err: unknown) => of<ViewState>({ pending: false, data: null, error: translateError(err).message })),
-          startWith<ViewState>({ pending: true, data: null, error: null }),
+          map((data): ViewEvent => ({ kind: 'ok', data, fetchedWith: f })),
+          catchError((err: unknown) => of<ViewEvent>({ kind: 'err', message: translateError(err).message })),
+          startWith<ViewEvent>({ kind: 'start' }),
         ),
       ),
+      scan((s: ViewState, e: ViewEvent): ViewState => {
+        switch (e.kind) {
+          case 'start':
+            return { ...s, pending: true, error: null };
+          case 'ok':
+            return { pending: false, data: e.data, fetchedWith: e.fetchedWith, error: null };
+          case 'err':
+            return { pending: false, data: null, fetchedWith: null, error: e.message };
+        }
+      }, INITIAL_VIEW),
     ),
-    { initialValue: { pending: true, data: null, error: null } as ViewState },
+    { initialValue: INITIAL_VIEW },
   );
 
   protected readonly firstLoad = computed(() => this.view().pending && !this.view().data);
@@ -187,9 +208,11 @@ export class AvailabilityComponent {
   }
 
   protected readonly visibleZones = computed(() => {
-    const zones = this.view().data?.zones ?? [];
-    // D-15: hide empty zones only while a filter is active.
-    return hasActiveFilters(this.filters()) ? zones.filter((z) => z.total > 0) : zones;
+    const { data, fetchedWith } = this.view();
+    const zones = data?.zones ?? [];
+    // D-15: hide empty zones only while a filter is active — the filters the
+    // displayed data was fetched with, not the pending ones.
+    return fetchedWith && hasActiveFilters(fetchedWith) ? zones.filter((z) => z.total > 0) : zones;
   });
 
   protected onDate(value: Date | null): void {

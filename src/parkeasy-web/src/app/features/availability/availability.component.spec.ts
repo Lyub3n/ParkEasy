@@ -166,6 +166,111 @@ describe('AvailabilityComponent', () => {
     expect(el().querySelectorAll('[role="listitem"]').length).toBe(1);
   });
 
+  describe('refetch on filter/date change', () => {
+    const busy = () => el().querySelector('.zones')!.getAttribute('aria-busy');
+    const bar = () => el().querySelector('.pending mat-progress-bar');
+
+    async function loaded(zones: Availability['zones'], url = '/availability'): Promise<void> {
+      await open(url);
+      (await lastReq()).flush(payload(zones));
+      await settle();
+    }
+
+    it('keeps old zones with aria-busy and progress bar, without the loading text', async () => {
+      await loaded([zone()]);
+      expect(busy()).toBe('false');
+      expect(bar()).toBeNull();
+      await router.navigate([], { queryParams: { ev: 'true' } });
+      await settle();
+      expect(busy()).toBe('true');
+      expect(bar()).not.toBeNull();
+      expect(el().textContent).toContain('Зона А');
+      expect(el().textContent).not.toContain('Зареждане на местата…');
+      (await lastReq()).flush(payload([zone({ zoneName: 'Зона Б' })]));
+      await settle();
+      expect(busy()).toBe('false');
+      expect(bar()).toBeNull();
+      expect(el().textContent).toContain('Зона Б');
+      expect(el().textContent).not.toContain('Зона А');
+    });
+
+    it('keeps old zones while a date change is pending', async () => {
+      await loaded([zone()]);
+      const other = new Date(todayInOffice());
+      other.setDate(other.getDate() + 1);
+      await router.navigate([], { queryParams: { date: formatDate(other) } });
+      await settle();
+      expect(busy()).toBe('true');
+      expect(el().textContent).toContain('Зона А');
+      expect(el().textContent).not.toContain('Зареждане на местата…');
+      (await lastReq()).flush(payload([zone()]));
+    });
+
+    it('does not show the empty state while pending', async () => {
+      await loaded([]);
+      expect(el().textContent).toContain('Няма налични места');
+      await router.navigate([], { queryParams: { ev: 'true' } });
+      await settle();
+      expect(el().textContent).not.toContain('Няма налични места');
+      expect(el().textContent).not.toContain('Няма места, отговарящи на филтрите');
+      (await lastReq()).flush(payload([zone({ free: 0, total: 0, spots: [] })]));
+      await settle();
+      expect(el().textContent).toContain('Няма места, отговарящи на филтрите');
+    });
+
+    it('does not apply the new pending filter to the old data', async () => {
+      await loaded([zone(), zone({ zoneId: 'z2', zoneName: 'Празна зона', free: 0, total: 0, spots: [] })]);
+      expect(el().textContent).toContain('Празна зона');
+      await router.navigate([], { queryParams: { ev: 'true' } });
+      await settle();
+      // old data was fetched without filters, so the empty zone must stay visible
+      expect(el().textContent).toContain('Празна зона');
+      (await lastReq()).flush(payload([zone(), zone({ zoneId: 'z2', zoneName: 'Празна зона', free: 0, total: 0, spots: [] })]));
+      await settle();
+      // now data was fetched with ev=true, so the empty zone is hidden
+      expect(el().textContent).not.toContain('Празна зона');
+    });
+
+    it('keeps filtering by the old filters when the filter is cleared while pending', async () => {
+      await loaded(
+        [zone(), zone({ zoneId: 'z2', zoneName: 'Празна зона', free: 0, total: 0, spots: [] })],
+        '/availability?ev=true',
+      );
+      expect(el().textContent).not.toContain('Празна зона');
+      await router.navigate([], { queryParams: {} });
+      await settle();
+      expect(el().textContent).not.toContain('Празна зона');
+      (await lastReq()).flush(payload([zone(), zone({ zoneId: 'z2', zoneName: 'Празна зона', free: 0, total: 0, spots: [] })]));
+      await settle();
+      expect(el().textContent).toContain('Празна зона');
+    });
+
+    it('removes old zones on error', async () => {
+      await loaded([zone()]);
+      await router.navigate([], { queryParams: { ev: 'true' } });
+      await settle();
+      (await lastReq()).flush({}, { status: 500, statusText: 'err' });
+      await settle();
+      expect(el().querySelector('[role="alert"]')).not.toBeNull();
+      expect(el().querySelector('app-zone-section')).toBeNull();
+      expect(el().textContent).not.toContain('Зона А');
+      expect(busy()).toBe('false');
+    });
+
+    it('shows the loading text only on the first load', async () => {
+      await open();
+      harness.detectChanges();
+      expect(el().textContent).toContain('Зареждане на местата…');
+      expect(busy()).toBe('true');
+      (await lastReq()).flush(payload([zone()]));
+      await settle();
+      await router.navigate([], { queryParams: { accessible: 'true' } });
+      await settle();
+      expect(el().textContent).not.toContain('Зареждане на местата…');
+      (await lastReq()).flush(payload([zone()]));
+    });
+  });
+
   describe('date input', () => {
     const input = () => el().querySelector('input')!;
     const calendar = () => document.querySelector('mat-calendar');
