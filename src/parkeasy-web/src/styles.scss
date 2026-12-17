@@ -1,16 +1,14 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
+// D-14: indigo primary / teal tertiary. Angular Material ships no indigo/teal
+// palette, so the closest palettes seed the theme and the sketch colours below
+// override the Material system tokens.
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$blue-palette,
+        primary: mat.$violet-palette,
         tertiary: mat.$cyan-palette,
       ),
       typography: Roboto,
@@ -19,21 +17,56 @@ html {
   );
 }
 
+:root {
+  --color-bg: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-border: #e0e3ec;
+  --color-text: #1d2433;
+  --color-text-muted: #667085;
+  --color-primary: #3f51b5;
+  --color-primary-hover: #303f9f;
+  --color-primary-soft: #e8eaf6;
+  --color-accent: #009688;
+  --color-warn: #f59e0b;
+  --color-danger: #d32f2f;
+  --color-success: #2e7d32;
+  --font-sans: 'Roboto', system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 3px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.18);
+
+  --mat-sys-primary: var(--color-primary);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-tertiary: var(--color-accent);
+  --mat-sys-on-tertiary: #ffffff;
+  --mat-sys-error: var(--color-danger);
+  --mat-sys-background: var(--color-bg);
+  --mat-sys-surface: var(--color-surface);
+  --mat-sys-on-surface: var(--color-text);
+}
+
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background-color: var(--color-bg);
+  color: var(--color-text);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font-family: var(--font-sans);
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
