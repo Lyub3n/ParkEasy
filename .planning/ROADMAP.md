@@ -142,7 +142,12 @@ Plans:
   1. Ръчен/E2E сценарий регистрация → резервация → отказ → оферта → админ дашборд минава без грешки
   2. README съдържа инструкции за стартиране (docker-compose, backend, frontend), бележка за Copilot и демо сценарий
   3. Демото може да се изпълни по сценария от README върху свежа база
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Demo данни: флаг-управляем, идемпотентен Development seeder с тестове
+- [ ] 06-02-PLAN.md — Предупреждения: NU1903 и бюджет на frontend bundle
+- [ ] 06-03-PLAN.md — README (BG), ръчен E2E чеклист, проверка от чист clone
 
 ## Progress
 
