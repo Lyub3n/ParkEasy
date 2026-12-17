@@ -23,8 +23,9 @@ export interface NavLink {
 export const NAV_LINKS: readonly NavLink[] = [
   { path: '/availability', label: 'Наличност' },
   { path: '/my-reservations', label: 'Моите резервации', badge: true },
-    { path: '/admin/zones', label: 'Зони', requiresAdmin: true },
-  ];
+  { path: '/admin/zones', label: 'Зони', requiresAdmin: true },
+  { path: '/admin/dashboard', label: 'Дашборд', requiresAdmin: true },
+];
 
 @Component({
   selector: 'app-shell',

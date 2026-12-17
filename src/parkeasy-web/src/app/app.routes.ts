@@ -22,6 +22,12 @@ export const routes: Routes = [
       import('./features/admin-zones/admin-zones.component').then((m) => m.AdminZonesComponent),
   },
   {
+    path: 'admin/dashboard',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/admin-dashboard/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
