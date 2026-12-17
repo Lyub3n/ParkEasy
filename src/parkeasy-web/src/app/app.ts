@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { MatIconRegistry } from '@angular/material/icon';
 import { RouterOutlet } from '@angular/router';
 import { ShellComponent } from './core/layout/shell.component';
 
@@ -8,4 +9,9 @@ import { ShellComponent } from './core/layout/shell.component';
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  constructor() {
+    // index.html loads Material Symbols Outlined, not the legacy Material Icons font.
+    inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined', 'mat-ligature-font');
+  }
+}
