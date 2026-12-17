@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE, MAT_NATIVE_DATE_FORMATS } from '@angular/material/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../../core/auth/auth.service';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Availability } from '../../core/api/availability.models';
@@ -44,6 +46,7 @@ describe('Waitlist tracer', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthService, useValue: { user: signal({ id: 'u1', email: 'a@b.c', fullName: 'A', role: 'Employee' }), isAuthenticated: () => true } },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: 'availability', component: AvailabilityComponent }]),
@@ -72,6 +75,9 @@ describe('Waitlist tracer', () => {
     http.match((r) => r.url === '/api/availability').forEach((r) => r.flush(data));
     http.match((r) => r.url === '/api/reservations/mine').forEach((r) => r.flush({ items: [], page: 1, pageSize: 20, total: 0 }));
     http.match('/api/waitlist/mine').forEach((r) => r.flush([]));
+    await settle();
+    http.match('/api/waitlist/mine').forEach((r) => r.flush([]));
+    http.match((r) => r.url === '/api/reservations/mine').forEach((r) => r.flush({ items: [], page: 1, pageSize: 20, total: 0 }));
     await settle();
 
     const el = harness.routeNativeElement as HTMLElement;

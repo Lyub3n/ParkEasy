@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, combineLatest, map, of, switchMap } from 'rxjs';
+import { Subject, combineLatest, map, merge, of, switchMap } from 'rxjs';
 import { catchError, scan, startWith } from 'rxjs/operators';
 import { translateError } from '../../core/api/error-messages';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +23,8 @@ import { ReserveDialogComponent, ReserveDialogData } from './reserve-dialog.comp
 import { CancelDialogComponent, CancelDialogData } from './cancel-dialog.component';
 import { reservationForSpot } from './spot-actions';
 import { MyDataStore } from '../../core/state/my-data.store';
+import { OfferBannerComponent } from './offer-banner.component';
+import { DeclineOfferDialogComponent, DeclineOfferDialogData } from './decline-offer-dialog.component';
 import { WaitlistEntry } from '../../core/api/waitlist.models';
 import { WaitlistDialogComponent, WaitlistDialogData } from './waitlist-dialog.component';
 import { LeaveWaitlistDialogComponent, LeaveWaitlistDialogData } from './leave-waitlist-dialog.component';
@@ -58,6 +60,7 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    OfferBannerComponent,
     ZoneSectionComponent,
   ],
   styles: `
@@ -81,6 +84,13 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
     }
   `,
   template: `
+    <app-offer-banner
+      [offers]="offers()"
+      [busy]="busyOffer()"
+      [error]="offerError()"
+      (accept)="acceptOffer($event)"
+      (decline)="declineOffer($event)"
+    />
     <mat-card class="filters">
       <mat-form-field>
         <mat-label>Дата</mat-label>
@@ -158,6 +168,10 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
           [zone]="zone"
           [mine]="mine()"
           [waitlist]="waitlistForDate()"
+          [offers]="offers()"
+          [busy]="busyOffer()"
+          (acceptOffer)="acceptTile($event)"
+          (declineOffer)="declineTile($event)"
           (reserve)="openReserve($event)"
           (cancel)="openCancel($event)"
           (join)="openJoin($event)"
@@ -188,18 +202,85 @@ export class AvailabilityComponent {
   protected readonly zones = toSignal(this.zonesApi.list().pipe(catchError(() => of([]))), { initialValue: [] });
 
   private readonly retry$ = new Subject<void>();
+  /** Reloads spots and the date's reservation only (no waitlist/offers reload) — used when offers change (D-07). */
+  private readonly reload$ = new Subject<void>();
+  private readonly refetch$ = merge(this.retry$, this.reload$);
 
   private readonly store = inject(MyDataStore);
+  protected readonly offers = this.store.offers;
+  protected readonly busyOffer = signal<string | null>(null);
+  protected readonly offerError = signal<string | null>(null);
   /** Waiting/Offered entries for the selected date (D-06). */
   protected readonly waitlistForDate = computed(() =>
     this.store.waitlist().filter((e) => e.date === this.filters().date),
   );
 
   constructor() {
-    // The waitlist reloads together with availability and mine (D-05).
+    // The waitlist/offers reload together with availability and mine (D-05).
     this.retry$
       .pipe(startWith(undefined), takeUntilDestroyed())
       .subscribe(() => this.store.refresh());
+    // D-07 / D-10: banner and tiles must agree; a new person means new data.
+    merge(this.store.offersChanged, this.store.userChanged)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.reload$.next());
+  }
+
+  protected acceptOffer(r: Reservation): void {
+    if (this.busyOffer() !== null) {
+      return;
+    }
+    this.busyOffer.set(r.id);
+    this.offerError.set(null);
+    // No retry operator: the POST is never repeated automatically (D-05).
+    this.reservationsApi.accept(r.id).subscribe({
+      next: () => {
+        this.busyOffer.set(null);
+        this.snackBar.open('Мястото е прието.', undefined, { duration: 5000 });
+        this.retry();
+      },
+      error: (err: unknown) => {
+        this.busyOffer.set(null);
+        this.offerError.set(translateError(err).message);
+        this.retry();
+      },
+    });
+  }
+
+  protected declineOffer(r: Reservation): void {
+    if (this.busyOffer() !== null) {
+      return;
+    }
+    this.offerError.set(null);
+    this.dialog
+      .open<DeclineOfferDialogComponent, DeclineOfferDialogData, boolean>(DeclineOfferDialogComponent, {
+        data: { reservationId: r.id, onFailure: () => this.retry() },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.snackBar.open('Офертата е отказана.', undefined, { duration: 5000 });
+          this.retry();
+        }
+      });
+  }
+
+  protected offerForSpot(e: { spot: SpotAvailability }): Reservation | null {
+    return reservationForSpot(e.spot, this.mine());
+  }
+
+  protected acceptTile(e: { spot: SpotAvailability }): void {
+    const r = this.offerForSpot(e);
+    if (r) {
+      this.acceptOffer(r);
+    }
+  }
+
+  protected declineTile(e: { spot: SpotAvailability }): void {
+    const r = this.offerForSpot(e);
+    if (r) {
+      this.declineOffer(r);
+    }
   }
 
   protected openJoin(zone: ZoneAvailability): void {
@@ -247,7 +328,7 @@ export class AvailabilityComponent {
   protected readonly view = toSignal(
     combineLatest([
       this.route.queryParamMap.pipe(map((p) => parseFilters(p, todayInOffice()))),
-      this.retry$.pipe(startWith(undefined)),
+      this.refetch$.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([f]) =>
         this.api.get({ date: f.date, zoneId: f.zoneId, hasEvCharger: f.ev, isAccessible: f.accessible }).pipe(
@@ -281,7 +362,7 @@ export class AvailabilityComponent {
   protected readonly mine = toSignal(
     combineLatest([
       this.route.queryParamMap.pipe(map((p) => parseFilters(p, todayInOffice()).date)),
-      this.retry$.pipe(startWith(undefined)),
+      this.refetch$.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([date]) =>
         this.reservationsApi.mine({ from: date, to: date }).pipe(

@@ -5,6 +5,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { SpotAvailability, ZoneAvailability } from '../../core/api/availability.models';
 import { Reservation } from '../../core/api/reservations.models';
 import { WaitlistEntry } from '../../core/api/waitlist.models';
+import { OfferView } from '../../core/state/my-data.store';
 import { MatIconModule } from '@angular/material/icon';
 import { actionsFor } from './spot-actions';
 import { SpotTileComponent } from './spot-tile.component';
@@ -67,6 +68,16 @@ import { SpotTileComponent } from './spot-tile.component';
                   @case ('alreadyReserved') {
                     <p class="muted">Вече имате резервация за тази дата</p>
                   }
+                  @case ('acceptOffer') {
+                    <button mat-flat-button type="button" [disabled]="offerDisabled(spot)" (click)="acceptOffer.emit({ spot, zone: zone() })">
+                      Приеми офертата
+                    </button>
+                  }
+                  @case ('declineOffer') {
+                    <button mat-stroked-button type="button" [disabled]="offerDisabled(spot)" (click)="declineOffer.emit({ spot, zone: zone() })">
+                      Откажи офертата
+                    </button>
+                  }
                   @case ('cancel') {
                     <button mat-stroked-button type="button" (click)="cancel.emit({ spot, zone: zone() })">
                       Откажи резервацията
@@ -86,6 +97,15 @@ export class ZoneSectionComponent {
   readonly reserve = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
   readonly cancel = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
   readonly join = output<ZoneAvailability>();
+  readonly acceptOffer = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
+  readonly declineOffer = output<{ spot: SpotAvailability; zone: ZoneAvailability }>();
+  /** The user's own offers (with expiry state) and the id of an in-flight accept/decline. */
+  readonly offers = input<readonly OfferView[]>([]);
+  readonly busy = input<string | null>(null);
+  protected offerDisabled(spot: SpotAvailability): boolean {
+    const offer = this.offers().find((o) => o.reservation.spotId === spot.id);
+    return this.busy() !== null || (offer?.expired ?? false);
+  }
   readonly leave = output<WaitlistEntry>();
   /** The user's Waiting/Offered waitlist entries for the selected date (D-06). */
   readonly waitlist = input<readonly WaitlistEntry[]>([]);

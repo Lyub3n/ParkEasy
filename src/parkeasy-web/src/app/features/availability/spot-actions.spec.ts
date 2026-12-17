@@ -38,9 +38,11 @@ describe('actionsFor', () => {
 
   it('mine + Confirmed → cancel', () => expect(actionsFor(spot('mine'), [res('s1', 'Confirmed')])).toEqual(['cancel']));
 
-  it('mine + Pending → none here (plan 03)', () => expect(actionsFor(spot('mine'), [res('s1', 'Pending')])).toEqual([]));
+  it('mine + Pending → accept and decline the offer', () =>
+    expect(actionsFor(spot('mine'), [res('s1', 'Pending')])).toEqual(['acceptOffer', 'declineOffer']));
 
-  it('offered → none here (plan 03)', () => expect(actionsFor(spot('offered'), [res('s1', 'Pending')])).toEqual([]));
+  it('offered (offer to another user) → no actions (D-04)', () =>
+    expect(actionsFor(spot('offered'), [res('s1', 'Pending')])).toEqual([]));
 
   it('mine tile ignores a Confirmed reservation of another spot', () => {
     expect(actionsFor(spot('mine'), [res('other', 'Confirmed')])).toEqual([]);
