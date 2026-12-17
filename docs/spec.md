@@ -285,7 +285,7 @@ Id, Name (string(100), **unique**), Description?, IsActive. 1:N към Spot (`Re
 | Метод | Път | Достъп |
 |---|---|---|
 | POST | `/reservations` `{spotId, date}` | Employee/Admin |
-| GET | `/reservations/mine?from=&to=&status=&page=` | auth |
+| GET | `/reservations/mine?from=&to=&status=&view=history&page=&pageSize=` | auth |
 | GET | `/reservations/{id}` | собственик/Admin |
 | DELETE | `/reservations/{id}` (отказ) | собственик/Admin |
 | POST | `/reservations/{id}/accept` | собственик на офертата |

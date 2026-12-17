@@ -47,7 +47,7 @@
 | Метод | Път | Достъп | Описание | Фаза |
 |---|---|---|---|---|
 | POST | `/api/reservations` | Employee/Admin | Резервация `{spotId, date}` | 3 |
-| GET | `/api/reservations/mine?from=&to=&status=&page=` | auth | Моите резервации и история | 3 |
+| GET | `/api/reservations/mine?from=&to=&status=&view=history&page=&pageSize=` | auth | Моите резервации и история. `view=history`: дата преди днес (офис ден) ИЛИ статус различен от Pending/Confirmed; total и странициране са върху този филтър; друга стойност на `view` → 400 validation_error | 3 |
 | GET | `/api/reservations/{id}` | собственик/Admin | Резервация по Id | 3 |
 | DELETE | `/api/reservations/{id}` | собственик/Admin | Отказ (до края на деня на резервацията) | 3 |
 | POST | `/api/reservations/{id}/accept` | собственик на офертата | Приемане на оферта (`Pending → Confirmed`); 410 `offer_expired`, 409 `offer_not_pending` | 3 |
