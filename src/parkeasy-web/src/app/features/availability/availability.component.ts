@@ -20,6 +20,8 @@ import { ReservationsApi } from '../../core/api/reservations.api';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ReserveDialogComponent, ReserveDialogData } from './reserve-dialog.component';
+import { CancelDialogComponent, CancelDialogData } from './cancel-dialog.component';
+import { reservationForSpot } from './spot-actions';
 import { ZonesApi } from '../../core/api/zones.api';
 import { formatDate, maxDate, parseDate, todayInOffice } from '../../shared/office-date';
 import { AvailabilityFilters, hasActiveFilters, parseFilters, serializeFilters } from './availability-filters';
@@ -148,7 +150,7 @@ const INITIAL_VIEW: ViewState = { pending: true, data: null, fetchedWith: null, 
         }
       }
       @for (zone of visibleZones(); track zone.zoneId) {
-        <app-zone-section [zone]="zone" (reserve)="openReserve($event)" />
+        <app-zone-section [zone]="zone" [mine]="mine()" (reserve)="openReserve($event)" (cancel)="openCancel($event)" />
       }
     </div>
   `,
@@ -229,6 +231,29 @@ export class AvailabilityComponent {
     ),
     { initialValue: [] as Reservation[] },
   );
+
+  protected openCancel(e: { spot: SpotAvailability; zone: ZoneAvailability }): void {
+    const reservation = reservationForSpot(e.spot, this.mine());
+    if (!reservation) {
+      return;
+    }
+    this.dialog
+      .open<CancelDialogComponent, CancelDialogData, boolean>(CancelDialogComponent, {
+        data: {
+          reservationId: reservation.id,
+          spotLabel: e.spot.label,
+          date: this.filters().date,
+          onFailure: () => this.retry(),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.snackBar.open('Резервацията е отказана.', undefined, { duration: 5000 });
+          this.retry();
+        }
+      });
+  }
 
   protected openReserve(e: { spot: SpotAvailability; zone: ZoneAvailability }): void {
     const date = this.filters().date;
