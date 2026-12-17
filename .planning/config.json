@@ -14,6 +14,7 @@
   "webrouter_search": false,
   "git": {
     "branching_strategy": "none",
+    "allow_default_branch_commits": true,
     "create_tag": true,
     "repo_tagging": "single",
     "phase_branch_template": "gsd/phase-{phase}-{slug}",
