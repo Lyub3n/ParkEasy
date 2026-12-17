@@ -8,9 +8,15 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, Observable } from 'rxjs';
 import { AdminZonesApi, SpotDto, ZoneDto } from '../../core/api/admin-zones.api';
+import { translateError } from '../../core/api/error-messages';
 import { INITIAL_SECTION, SectionState, sectionState } from '../my-reservations/section-state';
+import {
+  ConfirmDeactivateData,
+  ConfirmDeactivateDialogComponent,
+  ConfirmDeactivateResult,
+} from './confirm-deactivate-dialog.component';
 import { SpotDialogComponent } from './spot-dialog.component';
 import { ZoneDialogComponent } from './zone-dialog.component';
 
@@ -27,6 +33,9 @@ import { ZoneDialogComponent } from './zone-dialog.component';
     .header h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     table { width: 100%; }
     .selected-zone { background: var(--color-primary-soft); }
+    .banner { padding: 8px 12px; border-radius: 4px; margin: 0 0 8px; }
+    .banner-error { background: #fdecea; color: var(--color-danger, #d32f2f); }
+    .banner-info { background: var(--color-primary-soft); }
   `,
   template: `
     <h1>Зони и места</h1>
@@ -75,9 +84,22 @@ import { ZoneDialogComponent } from './zone-dialog.component';
             <h2 [attr.title]="zone.name">{{ zone.name }}</h2>
             <span>
               <button mat-button type="button" (click)="openZone(zone)">Редактирай зоната</button>
+              @if (zone.isActive) {
+                <button mat-button type="button" (click)="deactivateZone(zone)">Деактивирай зоната</button>
+              } @else {
+                <button mat-button type="button" (click)="activateZone(zone)">Активирай зоната</button>
+              }
               <button mat-flat-button type="button" (click)="openSpot(zone)">Ново място</button>
             </span>
           </div>
+          @if (conflict()) {
+            <p class="banner banner-error" role="alert">
+              Не може да се деактивира: има активни бъдещи резервации.
+            </p>
+          }
+          @if (!zone.isActive) {
+            <p class="banner banner-info">Зоната е неактивна — местата ѝ не са достъпни за резервация.</p>
+          }
           @if (spotsState().pending && !spotsState().data) {
             <div class="state"><mat-spinner diameter="28" /></div>
           } @else if (spotsState().error) {
@@ -105,7 +127,15 @@ import { ZoneDialogComponent } from './zone-dialog.component';
               </ng-container>
               <ng-container matColumnDef="status">
                 <th mat-header-cell *matHeaderCellDef>Статус</th>
-                <td mat-cell *matCellDef="let s">{{ s.isActive ? 'Активно' : 'Неактивно' }}</td>
+                <td mat-cell *matCellDef="let s">
+                  @if (!s.isActive) {
+                    Неактивно
+                  } @else if (!zone.isActive) {
+                    Недостъпно (зоната е неактивна)
+                  } @else {
+                    Активно
+                  }
+                </td>
               </ng-container>
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef>Действия</th>
@@ -113,6 +143,15 @@ import { ZoneDialogComponent } from './zone-dialog.component';
                   <button mat-button type="button" [attr.aria-label]="'Редактирай място ' + s.label" (click)="openSpot(zone, s)">
                     Редактирай
                   </button>
+                  @if (s.isActive) {
+                    <button mat-button type="button" [attr.aria-label]="'Деактивирай място ' + s.label" (click)="deactivateSpot(s)">
+                      Деактивирай
+                    </button>
+                  } @else {
+                    <button mat-button type="button" [attr.aria-label]="'Активирай място ' + s.label" (click)="activateSpot(s)">
+                      Активирай
+                    </button>
+                  }
                 </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="columns"></tr>
@@ -135,6 +174,8 @@ export class AdminZonesComponent {
 
   protected readonly columns = ['label', 'ev', 'acc', 'status', 'actions'];
   protected readonly showInactive = signal(false);
+  /** Red banner for 409 has_future_reservations; cleared by the next action. */
+  protected readonly conflict = signal(false);
   private readonly zonesTick = signal(0);
   private readonly spotsTick = signal(0);
 
@@ -172,6 +213,7 @@ export class AdminZonesComponent {
   }
 
   protected openZone(zone?: ZoneDto): void {
+    this.conflict.set(false);
     this.dialog
       .open<ZoneDialogComponent, { zone?: ZoneDto }, ZoneDto>(ZoneDialogComponent, { data: { zone } })
       .afterClosed()
@@ -190,6 +232,7 @@ export class AdminZonesComponent {
   }
 
   protected openSpot(zone: ZoneDto, spot?: SpotDto): void {
+    this.conflict.set(false);
     this.dialog
       .open<SpotDialogComponent, { zoneId: string; spot?: SpotDto }, SpotDto>(SpotDialogComponent, {
         data: { zoneId: zone.id, spot },
@@ -201,6 +244,69 @@ export class AdminZonesComponent {
           this.reloadSpots();
         }
       });
+  }
+
+  protected deactivateZone(zone: ZoneDto): void {
+    this.confirmDeactivate(
+      `Деактивиране на зона ${zone.name}`,
+      `Деактивиране на зона ${zone.name}: чакащите за нея ще бъдат отписани и местата ѝ няма да са достъпни.`,
+      () => this.api.setZoneActive(zone.id, false),
+      'Зоната е деактивирана.',
+    );
+  }
+
+  protected deactivateSpot(spot: SpotDto): void {
+    this.confirmDeactivate(
+      `Деактивиране на място ${spot.label}`,
+      `Деактивиране на място ${spot.label}: няма да може да се резервира.`,
+      () => this.api.setSpotActive(spot.id, false),
+      'Мястото е деактивирано.',
+    );
+  }
+
+  protected activateZone(zone: ZoneDto): void {
+    this.activate(this.api.setZoneActive(zone.id, true), 'Зоната е активирана.');
+  }
+
+  protected activateSpot(spot: SpotDto): void {
+    this.activate(this.api.setSpotActive(spot.id, true), 'Мястото е активирано.');
+  }
+
+  private confirmDeactivate(title: string, message: string, action: () => Observable<unknown>, done: string): void {
+    this.conflict.set(false);
+    this.dialog
+      .open<ConfirmDeactivateDialogComponent, ConfirmDeactivateData, ConfirmDeactivateResult>(
+        ConfirmDeactivateDialogComponent,
+        { data: { title, message, action } },
+      )
+      .afterClosed()
+      .subscribe((result) => {
+        if (result === 'conflict') {
+          this.conflict.set(true);
+        } else if (result === 'done') {
+          this.snack.open(done, undefined, { duration: 4000 });
+          this.reloadAll();
+        }
+      });
+  }
+
+  private activate(call: Observable<unknown>, done: string): void {
+    this.conflict.set(false);
+    call.subscribe({
+      next: () => {
+        this.snack.open(done, undefined, { duration: 4000 });
+        this.reloadAll();
+      },
+      error: (err: unknown) => {
+        this.snack.open(translateError(err).message, undefined, { duration: 6000 });
+        this.reloadAll();
+      },
+    });
+  }
+
+  private reloadAll(): void {
+    this.reloadZones();
+    this.reloadSpots();
   }
 
   protected reloadZones(): void {
