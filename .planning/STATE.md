@@ -2,16 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Frontend — резервации и админ част
-status: Phase 5 complete (6/6 plans), UAT 6/6 passed
-stopped_at: Phase 5 complete; Phase 6 not started
+status: verifying
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-12-17T06:31:08.650Z"
 last_activity: 2026-12-17
 last_activity_desc: Phase 5 UAT 6/6 passed; phase marked complete
-state_head: 77be9792dd1b2da42a9b4132459d4a22c1e6c183
+state_head: 262a6eed16358e4903a2bfd41795022234d74439
 progress:
   total_phases: 6
   completed_phases: 5
-  total_plans: 24
-  completed_plans: 24
+  total_plans: 27
+  completed_plans: 25
   percent: 83
 ---
 
@@ -28,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-16)
 
 Phase: 05 (Frontend — резервации и админ част) — COMPLETE
 Plan: 6 of 6 executed
-Status: Phase 5 complete; UAT 6/6 passed (05-UAT.md); Phase 6 not started
+Status: Phase complete — ready for verification
 Last activity: 2026-12-17 — Phase 5 UAT passed
 
 Progress: [████████░░] 83% (5 of 6 phases complete)
@@ -37,6 +38,12 @@ Progress: [████████░░] 83% (5 of 6 phases complete)
 
 **Velocity:**
 - Total plans completed: 24 (Phases 1-5)
+
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 06 P01 | 10min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -65,6 +72,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-17T01:40:00.000Z
-Stopped at: Phase 5 complete (UAT 6/6 passed); Phase 6 not started
+Last session: 2026-12-17T06:31:06.859Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
