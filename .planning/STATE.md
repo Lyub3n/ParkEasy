@@ -61,7 +61,6 @@ None yet.
 
 ### Blockers/Concerns
 
-- Edge not confirmed for the refresh cookie (only Chrome verified); re-check before demo.
 - NU1903: transitive Microsoft.Bcl.Cryptography 10.0.2 vulnerability warning.
 
 ## Session Continuity
