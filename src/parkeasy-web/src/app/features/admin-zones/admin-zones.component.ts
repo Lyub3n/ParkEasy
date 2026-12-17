@@ -1,14 +1,18 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AdminZonesApi, SpotDto, ZoneDto } from '../../core/api/admin-zones.api';
 import { INITIAL_SECTION, SectionState, sectionState } from '../my-reservations/section-state';
+import { SpotDialogComponent } from './spot-dialog.component';
+import { ZoneDialogComponent } from './zone-dialog.component';
 
 @Component({
   selector: 'app-admin-zones',
@@ -28,6 +32,7 @@ import { INITIAL_SECTION, SectionState, sectionState } from '../my-reservations/
     <h1>Зони и места</h1>
     <div class="layout">
       <section aria-label="Зони">
+        <button mat-stroked-button type="button" class="new-zone" (click)="openZone()">Нова зона</button>
         <mat-slide-toggle [checked]="showInactive()" (change)="showInactive.set($event.checked)">
           Показвай неактивни
         </mat-slide-toggle>
@@ -68,6 +73,10 @@ import { INITIAL_SECTION, SectionState, sectionState } from '../my-reservations/
         @if (selectedZone(); as zone) {
           <div class="header">
             <h2 [attr.title]="zone.name">{{ zone.name }}</h2>
+            <span>
+              <button mat-button type="button" (click)="openZone(zone)">Редактирай зоната</button>
+              <button mat-flat-button type="button" (click)="openSpot(zone)">Ново място</button>
+            </span>
           </div>
           @if (spotsState().pending && !spotsState().data) {
             <div class="state"><mat-spinner diameter="28" /></div>
@@ -100,7 +109,11 @@ import { INITIAL_SECTION, SectionState, sectionState } from '../my-reservations/
               </ng-container>
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef>Действия</th>
-                <td mat-cell *matCellDef="let s"></td>
+                <td mat-cell *matCellDef="let s">
+                  <button mat-button type="button" [attr.aria-label]="'Редактирай място ' + s.label" (click)="openSpot(zone, s)">
+                    Редактирай
+                  </button>
+                </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="columns"></tr>
               <tr mat-row *matRowDef="let row; columns: columns" [class.inactive]="!row.isActive"></tr>
@@ -117,6 +130,8 @@ export class AdminZonesComponent {
   private readonly api = inject(AdminZonesApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
 
   protected readonly columns = ['label', 'ev', 'acc', 'status', 'actions'];
   protected readonly showInactive = signal(false);
@@ -154,6 +169,38 @@ export class AdminZonesComponent {
     if (id) {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { zone: id }, queryParamsHandling: 'merge' });
     }
+  }
+
+  protected openZone(zone?: ZoneDto): void {
+    this.dialog
+      .open<ZoneDialogComponent, { zone?: ZoneDto }, ZoneDto>(ZoneDialogComponent, { data: { zone } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) {
+          return;
+        }
+        this.snack.open('Зоната е запазена.', undefined, { duration: 4000 });
+        this.reloadZones();
+        if (!zone) {
+          this.select(saved.id);
+        } else {
+          this.reloadSpots();
+        }
+      });
+  }
+
+  protected openSpot(zone: ZoneDto, spot?: SpotDto): void {
+    this.dialog
+      .open<SpotDialogComponent, { zoneId: string; spot?: SpotDto }, SpotDto>(SpotDialogComponent, {
+        data: { zoneId: zone.id, spot },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.snack.open('Мястото е запазено.', undefined, { duration: 4000 });
+          this.reloadSpots();
+        }
+      });
   }
 
   protected reloadZones(): void {
