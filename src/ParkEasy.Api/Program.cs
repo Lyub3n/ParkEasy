@@ -157,6 +157,12 @@ if (app.Environment.IsDevelopment())
         sp.GetRequiredService<TimeProvider>(),
         app.Logger);
     await DemoSeeder.SeedAsync(db, app.Logger);
+    await DemoDataSeeder.SeedAsync(
+        db,
+        sp.GetRequiredService<Microsoft.AspNetCore.Identity.IPasswordHasher<ParkEasy.Api.Domain.User>>(),
+        app.Configuration,
+        sp.GetRequiredService<TimeProvider>(),
+        app.Logger);
 }
 
 if (app.Environment.IsDevelopment())

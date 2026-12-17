@@ -47,6 +47,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Waitlist:Worker:Enabled", "false");
         builder.UseSetting("Seed:Admin:Email", SeedAdminEmail);
         builder.UseSetting("Seed:Admin:Password", SeedAdminPassword);
+        builder.UseSetting("Seed:Demo:Enabled", "false");
+        builder.UseSetting("Seed:Demo:Password", "");
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
@@ -59,6 +61,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Waitlist:Worker:Enabled"] = "false",
             ["Seed:Admin:Email"] = SeedAdminEmail,
             ["Seed:Admin:Password"] = SeedAdminPassword,
+            ["Seed:Demo:Enabled"] = "false",
+            ["Seed:Demo:Password"] = "",
         }));
         builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Time));
     }
