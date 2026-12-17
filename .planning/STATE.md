@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Frontend — скелет и основни екрани
 status: Phase 4 complete — all 4 plans done, UAT 9/9 passed
-stopped_at: Completed 05-04-PLAN.md
+stopped_at: Completed 05-05-PLAN.md
 last_updated: "2026-12-17T00:38:35.597Z"
 last_activity: 2026-12-17
 last_activity_desc: Phase 4 UAT passed (9/9); phase closed
@@ -52,6 +52,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - Phase 5 (05-02): Reserve/cancel dialogs call the API themselves and take an onFailure callback; the page reloads availability and mine after every success or failure, and the POST/DELETE is never retried.
 - Phase 5 (05-03): MyDataStore clears all signals and drops late answers (generation counter) on logout or user id change; an expired offer stays visible until the next server answer and triggers one reload per offer id; app is zoneless so specs use jasmine.clock.
 - Phase 5 (05-04): Each My Reservations section loads independently (sectionState); one refreshAll() tick reloads all sections plus the store after every action; shell links are data-driven (NAV_LINKS with requiresAdmin) for plans 05/06.
+- Phase 5 (05-05): Admin zones always fetch includeInactive=true and filter client-side; dialogs call the API themselves, duplicate_name is a field error, 409 has_future_reservations closes the confirm dialog and shows a red banner.
  (like migrations) runs in Development only; non-Development seeding deferred to the deployment phase. AdminPing endpoint is temporary (removed in Phase 3).
 
 ### Pending Todos
@@ -65,6 +66,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-17T00:38:34.331Z
-Stopped at: Completed 05-04-PLAN.md
+Last session: 2026-12-17T01:40:00.000Z
+Stopped at: Completed 05-05-PLAN.md
 Resume file: None
