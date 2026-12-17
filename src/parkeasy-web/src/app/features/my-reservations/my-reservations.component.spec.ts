@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Subject } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { Reservation } from '../../core/api/reservations.models';
 import { WaitlistEntry } from '../../core/api/waitlist.models';
@@ -14,6 +15,8 @@ describe('MyReservationsComponent', () => {
   const today = formatDate(todayInOffice());
   const offers = signal<OfferView[]>([]);
   const refresh = jasmine.createSpy('refresh');
+  const offersChanged = new Subject<void>();
+  const userChanged = new Subject<void>();
   let http: HttpTestingController;
   let fixture: ComponentFixture<MyReservationsComponent>;
   let el: HTMLElement;
@@ -101,7 +104,7 @@ describe('MyReservationsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: MyDataStore, useValue: { offers, refresh } },
+        { provide: MyDataStore, useValue: { offers, refresh, offersChanged, userChanged } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -260,5 +263,36 @@ describe('MyReservationsComponent', () => {
     http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/waitlist/W1').flush(null, { status: 204, statusText: 'No Content' });
     await waitForRefresh();
     expect(historyReqs().length).toBe(1);
+  });
+
+  for (const [name, subject] of [['offersChanged', offersChanged], ['userChanged', userChanged]] as const) {
+    it('reloads upcoming, waiting and history on store.' + name + ' without calling store.refresh()', async () => {
+      await boot({ upcoming: [], history: [], waiting: [] });
+      refresh.calls.reset();
+      subject.next();
+      await settle();
+      expect(upcomingReqs().length).toBe(1);
+      expect(historyReqs().length).toBe(1);
+      expect(waitingReqs().length).toBe(1);
+      expect(refresh).not.toHaveBeenCalled();
+    });
+  }
+
+  it('keeps the offer_expired message visible after the refresh removes the last offer, and clears it on the next offer action', async () => {
+    offers.set([{ reservation: res('o', { status: 'Pending', offerExpiresAt: '2999-01-01T00:00:00Z' }), secondsLeft: 600, expired: false }]);
+    await boot({ upcoming: [], history: [], waiting: [] });
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.includes('Приеми офертата'))!.click();
+    offers.set([]);
+    http
+      .expectOne('/api/reservations/o/accept')
+      .flush({ code: 'offer_expired' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(text()).toContain('Офертата е изтекла.');
+    offers.set([{ reservation: res('p', { status: 'Pending', offerExpiresAt: '2999-01-01T00:00:00Z' }), secondsLeft: 600, expired: false }]);
+    await settle();
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.includes('Приеми офертата'))!.click();
+    await settle();
+    expect(text()).not.toContain('Офертата е изтекла.');
+    http.match(() => true);
   });
 });

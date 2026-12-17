@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatChipListbox, MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,7 +35,7 @@ import { OccupancyChartComponent } from './occupancy-chart.component';
   `,
   template: `
     <h1>Дашборд</h1>
-    <mat-chip-listbox aria-label="Период" [value]="range().key" (change)="selectPeriod($event.value)">
+    <mat-chip-listbox #periodList aria-label="Период" [value]="range().key" (change)="selectPeriod($event.value)">
       @for (p of periods; track p.key) {
         <mat-chip-option [value]="p.key" color="primary">{{ p.label }}</mat-chip-option>
       }
@@ -185,8 +185,16 @@ export class AdminDashboardComponent {
     return rate === null ? '-' : `${Math.round(rate * 100)}%`;
   });
 
+  private readonly periodList = viewChild<MatChipListbox>('periodList');
+
   protected selectPeriod(value: PeriodKey | null): void {
-    if (value) {
+    if (!value) {
+      // Clicking the selected chip deselects it; keep the current period selected.
+      const list = this.periodList();
+      if (list) {
+        list.value = this.range().key;
+      }
+    } else {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { period: value }, queryParamsHandling: 'merge' });
     }
   }

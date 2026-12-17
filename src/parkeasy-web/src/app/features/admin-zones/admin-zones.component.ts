@@ -100,17 +100,17 @@ import { ZoneDialogComponent } from './zone-dialog.component';
           @if (!zone.isActive) {
             <p class="banner banner-info">Зоната е неактивна — местата ѝ не са достъпни за резервация.</p>
           }
-          @if (spotsState().pending && !spotsState().data) {
+          @if (spotsState().pending && !spotRows()) {
             <div class="state"><mat-spinner diameter="28" /></div>
           } @else if (spotsState().error) {
             <div class="state">
               <p role="alert">{{ spotsState().error }}</p>
               <button mat-button type="button" (click)="reloadSpots()">Опитай пак</button>
             </div>
-          } @else if ((spotsState().data ?? []).length === 0) {
+          } @else if ((spotRows() ?? []).length === 0) {
             <p class="state">В тази зона още няма места.</p>
           } @else {
-            <table mat-table [dataSource]="spotsState().data ?? []">
+            <table mat-table [dataSource]="spotRows() ?? []">
               <ng-container matColumnDef="label">
                 <th mat-header-cell *matHeaderCellDef>Място</th>
                 <td mat-cell *matCellDef="let s">
@@ -199,12 +199,20 @@ export class AdminZonesComponent {
 
   private readonly spotsKey = computed(() => ({ id: this.selectedZone()?.id ?? null, tick: this.spotsTick() }));
   protected readonly spotsState = toSignal(
-    sectionState<SpotDto[]>(
+    sectionState<{ zoneId: string; spots: SpotDto[] }>(
       toObservable(this.spotsKey).pipe(filter((k) => k.id !== null)),
-      () => this.api.listSpots(this.spotsKey().id as string),
+      () => {
+        const zoneId = this.spotsKey().id as string;
+        return this.api.listSpots(zoneId).pipe(map((spots) => ({ zoneId, spots })));
+      },
     ),
-    { initialValue: INITIAL_SECTION as SectionState<SpotDto[]> },
+    { initialValue: INITIAL_SECTION as SectionState<{ zoneId: string; spots: SpotDto[] }> },
   );
+  /** Rows of the selected zone only; a previous zone's rows are hidden, a reload of the same zone keeps them. */
+  protected readonly spotRows = computed(() => {
+    const data = this.spotsState().data;
+    return data && data.zoneId === this.selectedZone()?.id ? data.spots : null;
+  });
 
   protected select(id: string | undefined): void {
     if (id) {

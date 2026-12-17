@@ -5,17 +5,24 @@ import { DailyOccupancy } from './dashboard-calc';
 @Component({
   selector: 'app-occupancy-chart',
   styles: `
+    .wrap { display: flex; gap: 4px; }
+    .y-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; width: 36px; height: 240px; font-size: 12px; line-height: 1; color: #555; flex: none; }
+    .plot { flex: 1; min-width: 0; }
     .chart { display: flex; align-items: flex-end; gap: 4px; height: 240px; border-bottom: 1px solid #999; border-left: 1px solid #999; padding: 0 4px; position: relative; }
-    @media (max-width: 600px) { .chart { height: 160px; } }
+    .x-axis { display: flex; gap: 4px; padding: 0 4px; font-size: 11px; color: #555; }
+    .x-label { flex: 1; min-width: 4px; display: flex; justify-content: center; white-space: nowrap; height: 16px; padding-top: 2px; }
+    @media (max-width: 600px) { .chart, .y-axis { height: 160px; } }
     .col { flex: 1; min-width: 4px; height: 100%; display: flex; align-items: flex-end; }
     .bar { width: 100%; background: var(--color-accent, #009688); min-height: 0; }
     .empty { width: 100%; height: 100%; border: 1px dashed #bbb; box-sizing: border-box; }
-    .axis { display: flex; justify-content: space-between; font-size: 12px; color: #555; }
     details { margin-top: 8px; }
     table { border-collapse: collapse; width: 100%; }
     th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e0e0e0; }
   `,
   template: `
+    <div class="wrap">
+    <div class="y-axis" aria-hidden="true"><span>100%</span><span>0%</span></div>
+    <div class="plot">
     <div class="chart" role="img" [attr.aria-label]="summary()">
       @for (d of days(); track d.date) {
         <div class="col" [attr.title]="d.date + ': ' + (d.value === null ? 'няма данни' : percent(d.value))">
@@ -27,7 +34,13 @@ import { DailyOccupancy } from './dashboard-calc';
         </div>
       }
     </div>
-    <div class="axis" aria-hidden="true"><span>0%</span><span>100%</span></div>
+    <div class="x-axis" aria-hidden="true">
+      @for (d of days(); track d.date; let i = $index) {
+        <span class="x-label">{{ i % labelStep() === 0 ? shortDate(d.date) : '' }}</span>
+      }
+    </div>
+    </div>
+    </div>
     <details>
       <summary>Данни по дни</summary>
       <table>
@@ -61,6 +74,16 @@ export class OccupancyChartComponent {
     }
     return `Дневна заетост: минимум ${this.percent(Math.min(...values))}, максимум ${this.percent(Math.max(...values))}`;
   });
+
+  /** Every column up to 7 days, every 2nd up to 14, otherwise every 5th, so labels fit 360px. */
+  protected readonly labelStep = computed(() => {
+    const n = this.days().length;
+    return n <= 7 ? 1 : n <= 14 ? 2 : 5;
+  });
+
+  protected shortDate(iso: string): string {
+    return iso.slice(8, 10) + '.' + iso.slice(5, 7);
+  }
 
   protected percent(v: number): string {
     return `${Math.round(v * 100)}%`;

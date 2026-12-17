@@ -149,4 +149,24 @@ describe('AdminDashboardComponent', () => {
     const bar = zone.querySelector('mat-progress-bar')!;
     expect(bar.getAttribute('aria-valuenow')).toBe('100');
   });
+
+  it('clicking the selected period chip keeps it selected', async () => {
+    await open();
+    for (const url of [SUMMARY, OCC, TOP]) {
+      req(url).flush(url === SUMMARY ? summary() : []);
+    }
+    await settle();
+    const chips = () => Array.from(el().querySelectorAll('mat-chip-option'));
+    const selected = () => chips().filter((c) => c.classList.contains('mat-mdc-chip-selected'));
+    await new Promise((r) => setTimeout(r, 50));
+    await settle();
+    expect(selected().length).toBe(1);
+    const label = selected()[0].textContent;
+    (selected()[0].querySelector('button.mdc-evolution-chip__action') as HTMLElement).click();
+    await settle();
+    http.match(() => true);
+    await settle();
+    expect(selected().length).toBe(1);
+    expect(selected()[0].textContent).toBe(label);
+  });
 });

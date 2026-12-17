@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { merge } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { translateError } from '../../core/api/error-messages';
 import { ReservationsApi } from '../../core/api/reservations.api';
@@ -20,6 +22,7 @@ import { WaitingSectionComponent } from './waiting-section.component';
   styles: `
     :host { display: block; }
     h1 { font-size: 1.75rem; font-weight: 600; margin: 0 0 16px; }
+    .offer-error { color: #d32f2f; margin: 0 0 12px; }
     h2 { font-size: 1.25rem; font-weight: 600; margin: 24px 0 8px; }
   `,
   template: `
@@ -35,6 +38,8 @@ import { WaitingSectionComponent } from './waiting-section.component';
           (decline)="declineOffer($event)"
         />
       </section>
+    } @else if (offerError()) {
+      <p class="offer-error" role="alert">{{ offerError() }}</p>
     }
     <section aria-labelledby="h-upcoming">
       <h2 id="h-upcoming">Предстоящи</h2>
@@ -61,6 +66,13 @@ export class MyReservationsComponent {
   protected readonly offerError = signal<string | null>(null);
   /** Bumped by refreshAll(); every section re-requests when it changes (D-11). */
   protected readonly tick = signal(0);
+
+  constructor() {
+    // Polling changes the offers: reload the sections only (store.refresh() here would loop).
+    merge(this.store.offersChanged, this.store.userChanged)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.tick.update((n) => n + 1));
+  }
 
   /** Offers, Upcoming, Waiting and История all reload after any action (success or failure). */
   protected refreshAll(): void {

@@ -183,4 +183,25 @@ describe('AdminZonesComponent', () => {
     expect(el.textContent).toContain('Недостъпно (зоната е неактивна)');
     expect(button(el, 'Активирай зоната')).toBeDefined();
   });
+
+  it('shows the spinner, not the previous zone spots, when the selected zone changes', async () => {
+    await boot([zone('z1', 'Зона А'), zone('z2', 'Зона Б')], [spot('s1', 'СТАРО')]);
+    expect(el.textContent).toContain('СТАРО');
+    (fixture.componentInstance as unknown as { select(id: string): void }).select('z2');
+    await settle();
+    expect(el.textContent).toContain('Зона Б');
+    expect(el.textContent).not.toContain('СТАРО');
+    expect(el.querySelector('mat-spinner')).not.toBeNull();
+    spotsReq('z2').flush([spot('s2', 'НОВО', true, 'z2')]);
+    await settle();
+    expect(el.textContent).toContain('НОВО');
+  });
+
+  it('keeps the rows visible while reloading the same zone', async () => {
+    await boot([zone('z1', 'Зона А')], [spot('s1', 'СТАРО')]);
+    (fixture.componentInstance as unknown as { reloadSpots(): void }).reloadSpots();
+    await settle();
+    expect(el.textContent).toContain('СТАРО');
+    spotsReq('z1').flush([spot('s1', 'СТАРО')]);
+  });
 });
