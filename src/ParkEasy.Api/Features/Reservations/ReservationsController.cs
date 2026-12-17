@@ -24,8 +24,9 @@ public class ReservationsController(ReservationService reservations) : Controlle
 
     [HttpGet("mine")]
     public async Task<IActionResult> Mine([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
-        [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
-        Map(await reservations.MineAsync(UserId, from, to, status, page, pageSize, ct), Ok);
+        [FromQuery] string? status, [FromQuery] string? view, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default) =>
+        Map(await reservations.MineAsync(UserId, from, to, status, page, pageSize, ct, view), Ok);
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) =>

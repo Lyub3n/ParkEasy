@@ -175,6 +175,60 @@ public class ReservationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Mine_ViewHistory_ReturnsPastAndNonActiveRows()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var spot = await api.CreateSpotAsync(admin, zone);
+        var (a, userId) = await api.EmployeeAsync();
+        var today = api.Today();
+        await SeedReservationAsync(spot, userId, today.AddDays(1), ReservationStatus.Confirmed);
+        await SeedReservationAsync(spot, userId, today.AddDays(2), ReservationStatus.Cancelled);
+        await SeedReservationAsync(spot, userId, today.AddDays(-3), ReservationStatus.Confirmed);
+
+        var all = await TestApiClient.JsonAsync(await a.GetAsync("/api/reservations/mine"));
+        Assert.Equal(3, all.GetProperty("total").GetInt32());
+
+        var hist = await TestApiClient.JsonAsync(await a.GetAsync("/api/reservations/mine?view=history"));
+        Assert.Equal(2, hist.GetProperty("total").GetInt32());
+        var statusDates = hist.GetProperty("items").EnumerateArray()
+            .Select(i => (i.GetProperty("status").GetString(), i.GetProperty("date").GetString())).ToList();
+        Assert.Contains(("Cancelled", today.AddDays(2).ToString("yyyy-MM-dd")), statusDates);
+        Assert.Contains(("Confirmed", today.AddDays(-3).ToString("yyyy-MM-dd")), statusDates);
+    }
+
+    [Fact]
+    public async Task Mine_ViewHistory_BoundaryPagingIsolationAndValidation()
+    {
+        var admin = await api.AdminAsync();
+        var zone = await api.CreateZoneAsync(admin);
+        var spot = await api.CreateSpotAsync(admin, zone);
+        var (a, userId) = await api.EmployeeAsync();
+        var (_, otherId) = await api.EmployeeAsync();
+        var today = api.Today();
+        await SeedReservationAsync(spot, userId, today, ReservationStatus.Confirmed);
+        await SeedReservationAsync(spot, userId, today.AddDays(1), ReservationStatus.Pending,
+            ReservationSource.Waitlist, DateTime.UtcNow.AddHours(1));
+        await SeedReservationAsync(spot, userId, today.AddDays(-1), ReservationStatus.Confirmed);
+        await SeedReservationAsync(spot, userId, today.AddDays(2), ReservationStatus.Declined);
+        await SeedReservationAsync(spot, userId, today.AddDays(3), ReservationStatus.Expired);
+        await SeedReservationAsync(spot, userId, today.AddDays(4), ReservationStatus.Declined);
+        await SeedReservationAsync(spot, userId, today.AddDays(5), ReservationStatus.Cancelled);
+        await SeedReservationAsync(spot, otherId, today.AddDays(-2), ReservationStatus.Cancelled);
+
+        var p1 = await TestApiClient.JsonAsync(await a.GetAsync("/api/reservations/mine?view=HISTORY&pageSize=2"));
+        Assert.Equal(5, p1.GetProperty("total").GetInt32());
+        Assert.Equal(2, p1.GetProperty("items").GetArrayLength());
+        var p3 = await TestApiClient.JsonAsync(await a.GetAsync("/api/reservations/mine?view=history&pageSize=2&page=3"));
+        Assert.Equal(1, p3.GetProperty("items").GetArrayLength());
+        Assert.Equal(5, p3.GetProperty("total").GetInt32());
+
+        var bad = await a.GetAsync("/api/reservations/mine?view=bogus");
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.Equal("validation_error", await TestApiClient.CodeAsync(bad));
+    }
+
+    [Fact]
     public async Task Mine_FiltersPaginatesAndValidates()
     {
         var admin = await api.AdminAsync();

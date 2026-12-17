@@ -101,13 +101,22 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
     }
 
     public async Task<ResResult<PagedResult<ReservationDto>>> MineAsync(
-        Guid userId, DateOnly? from, DateOnly? to, string? status, int page, int pageSize, CancellationToken ct)
+        Guid userId, DateOnly? from, DateOnly? to,         string? status, int page, int pageSize, CancellationToken ct, string? view = null)
     {
         await expiry.ProcessExpiredAsync(ct);
         if (page < 1 || pageSize < 1 || pageSize > 100)
         {
             return new(ApiErrors.ValidationError("page must be >= 1 and pageSize must be 1..100."));
         }
+                var history = false;
+                if (!string.IsNullOrEmpty(view))
+                {
+                    if (!string.Equals(view, "history", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new(ApiErrors.ValidationError("Unknown view."));
+                    }
+                    history = true;
+                }
         ReservationStatus? parsed = null;
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -119,6 +128,12 @@ public class ReservationService(AppDbContext db, OfficeClock clock, WaitlistOffe
         }
 
         var query = db.Reservations.AsNoTracking().Where(r => r.UserId == userId);
+        if (history)
+        {
+            var today = clock.Today;
+            query = query.Where(r => r.Date < today
+                || (r.Status != ReservationStatus.Pending && r.Status != ReservationStatus.Confirmed));
+        }
         if (from is not null)
         {
             query = query.Where(r => r.Date >= from);
