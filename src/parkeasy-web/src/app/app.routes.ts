@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'availability' },
@@ -14,6 +14,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/my-reservations/my-reservations.component').then((m) => m.MyReservationsComponent),
+  },
+  {
+    path: 'admin/zones',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/admin-zones/admin-zones.component').then((m) => m.AdminZonesComponent),
   },
   {
     path: 'login',
